@@ -15,34 +15,55 @@ final class EntityViews {
 
 	static Map<String, Object> of(Object entity) {
 		Map<String, Object> out = new LinkedHashMap<>();
-		for (Method m : entity.getClass().getMethods()) {
-			String n = m.getName();
-			if (m.getParameterCount() != 0 || n.equals("getClass") ||
-					!(n.startsWith("get") || n.startsWith("is"))) continue;
-			String key = n.startsWith("is")
-					? "is" + n.substring(2)
-					: Character.toLowerCase(n.charAt(3)) + n.substring(4);
-			if (key.equals("rowVersion") || key.equals("isDeleted")) continue;
+		for (Method method : entity.getClass().getMethods()) {
+			String name = method.getName();
+			if (method.getParameterCount() != 0
+					|| name.equals("getClass")
+					|| !(name.startsWith("get") || name.startsWith("is"))) {
+				continue;
+			}
+			String key = name.startsWith("is")
+					? "is" + name.substring(2)
+					: Character.toLowerCase(name.charAt(3)) + name.substring(4);
+			if (key.equals("rowVersion") || key.equals("isDeleted")) {
+				continue;
+			}
 			try {
-				Object v = m.invoke(entity);
-				if (v == null) {
+				Object value = method.invoke(entity);
+				if (value == null) {
 					out.put(key, null);
 					continue;
 				}
 				// Skip uninitialized lazy associations (no open session outside @Transactional)
-				if (!Hibernate.isInitialized(v)) continue;
-				if (v instanceof AppEnums.IntEnum e) v = DtoModels.EnumDetailDto.of(e);
-				else if (v instanceof Entities.User u) v = new DtoModels.UserRefDto(u.getId(), u.getEmail(), u.getDisplayName());
-				else if (v instanceof Entities.Department d) v = new DtoModels.DeptRefDto(d.getId(), d.getName(), DtoModels.EnumDetailDto.of(d.getCode()));
-				else if (v instanceof Entities.Category c) v = new DtoModels.CategoryRefDto(c.getId(), c.getName());
-				else if (v instanceof Entities.SubCategory s) v = new DtoModels.SubCategoryRefDto(s.getId(), s.getName());
-				else if (v instanceof AuditableEntity || v instanceof Iterable<?> || v instanceof byte[]) continue;
-				out.put(key, v);
+				if (!Hibernate.isInitialized(value)) {
+					continue;
+				}
+				if (value instanceof AppEnums.IntEnum enumValue) {
+					value = DtoModels.EnumDetailDto.of(enumValue);
+				} else if (value instanceof Entities.User user) {
+					value = new DtoModels.UserRefDto(user.getId(), user.getEmail(), user.getDisplayName());
+				} else if (value instanceof Entities.Department department) {
+					value = new DtoModels.DeptRefDto(
+							department.getId(),
+							department.getName(),
+							DtoModels.EnumDetailDto.of(department.getCode()));
+				} else if (value instanceof Entities.Category category) {
+					value = new DtoModels.CategoryRefDto(category.getId(), category.getName());
+				} else if (value instanceof Entities.SubCategory subCategory) {
+					value = new DtoModels.SubCategoryRefDto(subCategory.getId(), subCategory.getName());
+				} else if (value instanceof AuditableEntity
+						|| value instanceof Iterable<?>
+						|| value instanceof byte[]) {
+					continue;
+				}
+				out.put(key, value);
 			} catch (ReflectiveOperationException | RuntimeException ignored) {
 				// Lazy load / proxy access failures are skipped; scalar fields still serialize.
 			}
 		}
-		if (entity instanceof AuditableEntity a) out.put("audit", DtoModels.AuditMetadataDto.of(a));
+		if (entity instanceof AuditableEntity auditable) {
+			out.put("audit", DtoModels.AuditMetadataDto.of(auditable));
+		}
 		return out;
 	}
 }

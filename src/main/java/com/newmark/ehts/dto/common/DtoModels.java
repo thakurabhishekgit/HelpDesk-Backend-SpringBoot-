@@ -17,23 +17,41 @@ public final class DtoModels {
 	}
 
 	public record AuditMetadataDto(
-			UUID organizationId, Instant createdAt, UUID createdBy, Instant modifiedAt, UUID modifiedBy,
+			UUID organizationId,
+			Instant createdAt,
+			UUID createdBy,
+			Instant modifiedAt,
+			UUID modifiedBy,
 			boolean isDeleted,
-			Instant deletedAt, UUID deletedBy) {
+			Instant deletedAt,
+			UUID deletedBy) {
 		public static AuditMetadataDto of(AuditableEntity entity) {
-			return new AuditMetadataDto(entity.getOrganizationId(), entity.getCreatedAt(), entity.getCreatedBy(),
-					entity.getModifiedAt(), entity.getModifiedBy(), entity.isDeleted(),
-					entity.getDeletedAt(), entity.getDeletedBy());
+			return new AuditMetadataDto(
+					entity.getOrganizationId(),
+					entity.getCreatedAt(),
+					entity.getCreatedBy(),
+					entity.getModifiedAt(),
+					entity.getModifiedBy(),
+					entity.isDeleted(),
+					entity.getDeletedAt(),
+					entity.getDeletedBy());
 		}
 	}
 
-	public record PagedResultDto<T>(List<T> items, long totalCount, int skip, int take,
-			int page, int totalPages, boolean hasNextPage, boolean hasPreviousPage) {
+	public record PagedResultDto<T>(
+			List<T> items,
+			long totalCount,
+			int skip,
+			int take,
+			int page,
+			int totalPages,
+			boolean hasNextPage,
+			boolean hasPreviousPage) {
 		public static <T> PagedResultDto<T> of(List<T> items, long total, int skip, int take) {
 			int page = take > 0 ? skip / take + 1 : 1;
 			int pages = take > 0 ? (int) Math.ceil(total / (double) take) : 1;
-			return new PagedResultDto<>(items, total, skip, take, page, pages,
-					skip + take < total, skip > 0);
+			return new PagedResultDto<>(
+					items, total, skip, take, page, pages, skip + take < total, skip > 0);
 		}
 
 		public static <T> PagedResultDto<T> slice(List<T> all, int skip, int take) {

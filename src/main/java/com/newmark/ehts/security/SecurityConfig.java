@@ -20,26 +20,38 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableMethodSecurity
 @EnableConfigurationProperties({JwtProperties.class, AppProperties.class})
 public class SecurityConfig {
-	@Bean PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(11); }
+	@Bean
+	PasswordEncoder passwordEncoder() {
+		return new BCryptPasswordEncoder(11);
+	}
 
 	@Bean
 	SecurityFilterChain filterChain(HttpSecurity http, JwtAuthFilter jwtFilter) throws Exception {
-		return http.csrf(csrf -> csrf.disable()).cors(cors -> {})
-				.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-				.authorizeHttpRequests(a -> a
-						.requestMatchers("/api/auth/**", "/health", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-						.requestMatchers("/hubs/**").authenticated()
-						.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll().anyRequest().authenticated())
-				.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class).build();
+		return http.csrf(csrf -> csrf.disable())
+				.cors(cors -> {})
+				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+				.authorizeHttpRequests(auth -> auth
+						.requestMatchers("/api/auth/**", "/health", "/swagger-ui/**", "/v3/api-docs/**")
+						.permitAll()
+						.requestMatchers("/hubs/**")
+						.authenticated()
+						.requestMatchers(HttpMethod.OPTIONS, "/**")
+						.permitAll()
+						.anyRequest()
+						.authenticated())
+				.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
+				.build();
 	}
 
 	@Bean
 	CorsConfigurationSource corsConfigurationSource(AppProperties properties) {
-		var c = new CorsConfiguration();
-		c.setAllowedOrigins(properties.cors().originList());
-		c.addAllowedHeader("*"); c.addAllowedMethod("*"); c.setAllowCredentials(true);
+		var cors = new CorsConfiguration();
+		cors.setAllowedOrigins(properties.cors().originList());
+		cors.addAllowedHeader("*");
+		cors.addAllowedMethod("*");
+		cors.setAllowCredentials(true);
 		var source = new UrlBasedCorsConfigurationSource();
-		source.registerCorsConfiguration("/**", c);
+		source.registerCorsConfiguration("/**", cors);
 		return source;
 	}
 }

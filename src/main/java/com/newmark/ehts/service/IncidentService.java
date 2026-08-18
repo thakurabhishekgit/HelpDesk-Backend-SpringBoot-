@@ -104,8 +104,12 @@ public class IncidentService {
 	public Map<String, Object> status(UUID id, AppEnums.IncidentStatus status) {
 		var i = require(id);
 		i.setStatus(status);
-		if (status == AppEnums.IncidentStatus.Resolved) i.setResolvedAt(Instant.now());
-		if (status == AppEnums.IncidentStatus.Closed) i.setClosedAt(Instant.now());
+		if (status == AppEnums.IncidentStatus.Resolved) {
+			i.setResolvedAt(Instant.now());
+		}
+		if (status == AppEnums.IncidentStatus.Closed) {
+			i.setClosedAt(Instant.now());
+		}
 		i.touch(current.id());
 		return detail(incidents.save(i));
 	}
@@ -116,7 +120,9 @@ public class IncidentService {
 		var found = subscribers.findAll().stream()
 				.filter(s -> s.getIncidentId().equals(id) && s.getUserId().equals(current.id()))
 				.findFirst();
-		if (found.isPresent()) return EntityViews.of(found.get());
+		if (found.isPresent()) {
+			return EntityViews.of(found.get());
+		}
 		var s = new Entities.IncidentSubscriber();
 		s.setOrganizationId(i.getOrganizationId());
 		s.setIncidentId(id);
@@ -161,7 +167,13 @@ public class IncidentService {
 
 	public DtoModels.PagedResultDto<Map<String, Object>> updates(UUID id, int skip, int take) {
 		require(id);
-		return page(updates.findAll().stream().filter(u -> u.getIncidentId().equals(id)).map(EntityViews::of).toList(), skip, take);
+		return DtoModels.PagedResultDto.slice(
+				updates.findAll().stream()
+						.filter(u -> u.getIncidentId().equals(id))
+						.map(EntityViews::of)
+						.toList(),
+				skip,
+				take);
 	}
 
 	@Transactional
@@ -175,13 +187,21 @@ public class IncidentService {
 		u.setStatusChange(statusChange);
 		u.setAuthorUserId(current.id());
 		u.setCreatedBy(current.id());
-		if (statusChange != null) status(id, statusChange);
+		if (statusChange != null) {
+			status(id, statusChange);
+		}
 		return EntityViews.of(updates.save(u));
 	}
 
 	public DtoModels.PagedResultDto<Map<String, Object>> subscribers(UUID id, int skip, int take) {
 		require(id);
-		return page(subscribers.findAll().stream().filter(s -> s.getIncidentId().equals(id)).map(EntityViews::of).toList(), skip, take);
+		return DtoModels.PagedResultDto.slice(
+				subscribers.findAll().stream()
+						.filter(s -> s.getIncidentId().equals(id))
+						.map(EntityViews::of)
+						.toList(),
+				skip,
+				take);
 	}
 
 	public DtoModels.PagedResultDto<Map<String, Object>> linked(UUID id, int skip, int take) {
@@ -190,7 +210,13 @@ public class IncidentService {
 				.filter(l -> l.getIncidentId().equals(id))
 				.map(Entities.TicketIncidentLink::getTicketId)
 				.collect(java.util.stream.Collectors.toSet());
-		return page(tickets.findAll().stream().filter(t -> ids.contains(t.getId())).map(EntityViews::of).toList(), skip, take);
+		return DtoModels.PagedResultDto.slice(
+				tickets.findAll().stream()
+						.filter(t -> ids.contains(t.getId()))
+						.map(EntityViews::of)
+						.toList(),
+				skip,
+				take);
 	}
 
 	@Transactional
@@ -250,7 +276,8 @@ public class IncidentService {
 	}
 
 	private DtoModels.PagedResultDto<Map<String, Object>> list(Predicate<Entities.Incident> p, int skip, int take) {
-		return page(incidents.findAll().stream().filter(p).map(this::summary).toList(), skip, take);
+		return DtoModels.PagedResultDto.slice(
+				incidents.findAll().stream().filter(p).map(this::summary).toList(), skip, take);
 	}
 
 	/** Shape closer to .NET IncidentSummaryDetailDto — includes ownerDepartment for the SPA. */
@@ -285,9 +312,4 @@ public class IncidentService {
 				.orElse(null);
 	}
 
-	private <T> DtoModels.PagedResultDto<T> page(List<T> all, int skip, int take) {
-		int from = Math.min(Math.max(skip, 0), all.size());
-		int to = Math.min(from + Math.clamp(take, 1, 100), all.size());
-		return DtoModels.PagedResultDto.of(all.subList(from, to), all.size(), skip, take);
-	}
 }
