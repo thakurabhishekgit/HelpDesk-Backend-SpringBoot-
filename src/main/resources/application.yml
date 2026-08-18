@@ -1,0 +1,52 @@
+server:
+  port: ${SERVER_PORT:5283}
+
+spring:
+  application:
+    name: ehts-api
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  datasource:
+    url: ${DB_URL}
+    driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 30000
+  jpa:
+    hibernate:
+      ddl-auto: none
+      # Keep @Column names as-is (EF / Azure SQL use PascalCase: CreatedAt, not created_at)
+      naming:
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+    show-sql: false
+  security:
+    user:
+      name: disabled
+      password: disabled
+
+ehts:
+  environment: ${EHTS_ENVIRONMENT:Development}
+  datasource:
+    # Local DEV default: LocalDB. Set EHTS_LOCALDB=false for Azure SQL.
+    localdb: ${EHTS_LOCALDB:true}
+  jwt:
+    issuer: ${JWT_ISSUER:EHTS}
+    audience: ${JWT_AUDIENCE:EHTS-Api}
+    signing-key: ${JWT_SIGNING_KEY:EHTS-Dev-Signing-Key-Change-In-User-Secrets-Min-32-Chars!}
+    expiry-hours: ${JWT_EXPIRY_HOURS:8}
+  azure-ad:
+    tenant-id: ${AZURE_AD_TENANT_ID:}
+    client-id: ${AZURE_AD_CLIENT_ID:}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:5174,http://localhost:3000}
+  ai:
+    duplicate-ticket-detection-enabled: ${AI_DUPLICATE_TICKET_DETECTION_ENABLED:true}
+
+logging:
+  level:
+    com.newmark.ehts: INFO
+    org.hibernate.SQL: WARN
