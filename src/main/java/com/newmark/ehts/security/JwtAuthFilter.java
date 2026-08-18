@@ -32,9 +32,18 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 				try {
 					Claims claims = jwtService.parse(token);
 					Object raw = claims.get(JwtService.ROLE_CLAIM);
-					Collection<?> values = raw instanceof Collection<?> c ? c : raw == null ? List.of() : List.of(raw);
-					var authorities = values.stream().map(Object::toString)
-							.map(r -> new SimpleGrantedAuthority("ROLE_" + r)).toList();
+					Collection<?> values;
+					if (raw instanceof Collection<?> collection) {
+						values = collection;
+					} else if (raw == null) {
+						values = List.of();
+					} else {
+						values = List.of(raw);
+					}
+					var authorities = values.stream()
+							.map(Object::toString)
+							.map(role -> new SimpleGrantedAuthority("ROLE_" + role))
+							.toList();
 					var auth = new UsernamePasswordAuthenticationToken(claims.getSubject(), null, authorities);
 					auth.setDetails(claims);
 					SecurityContextHolder.getContext().setAuthentication(auth);

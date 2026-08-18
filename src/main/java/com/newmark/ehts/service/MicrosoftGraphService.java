@@ -119,7 +119,9 @@ public class MicrosoftGraphService {
 	public record ProfilePhoto(byte[] content, String contentType) {}
 
 	public static class GraphException extends RuntimeException {
-		public GraphException(String message) { super(message); }
+		public GraphException(String message) {
+			super(message);
+		}
 	}
 
 	private static class PhotoNotFound extends RuntimeException {}
