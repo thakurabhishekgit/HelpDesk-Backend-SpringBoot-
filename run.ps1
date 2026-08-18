@@ -1,4 +1,4 @@
-# Start EHTS Spring Boot (LocalDB via .env — EHTS_LOCALDB=true) on port 5283.
+# Start EHTS Spring Boot (PostgreSQL via .env) on port 5283.
 $ErrorActionPreference = "Stop"
 
 $env:JAVA_HOME = "C:\Users\AS162723\tools\jdk-21\jdk-21.0.11+10"

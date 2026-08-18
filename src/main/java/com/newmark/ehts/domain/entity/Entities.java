@@ -16,7 +16,7 @@ public final class Entities {
 
 	@Entity
 	@Table(name = "Organizations")
-	@SQLRestriction("IsDeleted = 0")
+	@SQLRestriction("\"IsDeleted\" = false")
 	@Getter
 	@Setter
 	public static class Organization extends AuditableEntity {
@@ -30,7 +30,7 @@ public final class Entities {
 
 	@Entity
 	@Table(name = "Users")
-	@SQLRestriction("IsDeleted = 0")
+	@SQLRestriction("\"IsDeleted\" = false")
 	@Getter
 	@Setter
 	public static class User extends AuditableEntity {
@@ -52,7 +52,6 @@ public final class Entities {
 		private String officeLocation;
 		@Column(name = "Phone", length = 50)
 		private String phone;
-		@Lob
 		@Column(name = "ProfilePhoto")
 		private byte[] profilePhoto;
 		@Column(name = "ProfilePhotoContentType", length = 100)
@@ -77,7 +76,7 @@ public final class Entities {
 
 	@Entity
 	@Table(name = "UserRoleAssignments")
-	@SQLRestriction("IsDeleted = 0")
+	@SQLRestriction("\"IsDeleted\" = false")
 	@Getter
 	@Setter
 	public static class UserRoleAssignment extends AuditableEntity {
@@ -97,7 +96,7 @@ public final class Entities {
 
 	@Entity
 	@Table(name = "UserDepartmentAccess")
-	@SQLRestriction("IsDeleted = 0")
+	@SQLRestriction("\"IsDeleted\" = false")
 	@Getter
 	@Setter
 	public static class UserDepartmentAccess extends AuditableEntity {
@@ -117,7 +116,7 @@ public final class Entities {
 
 	@Entity
 	@Table(name = "Departments")
-	@SQLRestriction("IsDeleted = 0")
+	@SQLRestriction("\"IsDeleted\" = false")
 	@Getter
 	@Setter
 	public static class Department extends AuditableEntity {
@@ -140,7 +139,7 @@ public final class Entities {
 
 	@Entity
 	@Table(name = "Categories")
-	@SQLRestriction("IsDeleted = 0")
+	@SQLRestriction("\"IsDeleted\" = false")
 	@Getter
 	@Setter
 	public static class Category extends AuditableEntity {
@@ -161,7 +160,7 @@ public final class Entities {
 
 	@Entity
 	@Table(name = "SubCategories")
-	@SQLRestriction("IsDeleted = 0")
+	@SQLRestriction("\"IsDeleted\" = false")
 	@Getter
 	@Setter
 	public static class SubCategory extends AuditableEntity {
@@ -182,7 +181,7 @@ public final class Entities {
 
 	@Entity
 	@Table(name = "Tickets")
-	@SQLRestriction("IsDeleted = 0")
+	@SQLRestriction("\"IsDeleted\" = false")
 	@Getter
 	@Setter
 	public static class Ticket extends AuditableEntity {
@@ -260,7 +259,7 @@ public final class Entities {
 
 	@Entity
 	@Table(name = "TicketComments")
-	@SQLRestriction("IsDeleted = 0")
+	@SQLRestriction("\"IsDeleted\" = false")
 	@Getter
 	@Setter
 	public static class TicketComment extends AuditableEntity {
@@ -285,7 +284,7 @@ public final class Entities {
 
 	@Entity
 	@Table(name = "TicketHistory")
-	@SQLRestriction("IsDeleted = 0")
+	@SQLRestriction("\"IsDeleted\" = false")
 	@Getter
 	@Setter
 	public static class TicketHistory extends AuditableEntity {
@@ -306,7 +305,7 @@ public final class Entities {
 
 	@Entity
 	@Table(name = "TicketAttachments")
-	@SQLRestriction("IsDeleted = 0")
+	@SQLRestriction("\"IsDeleted\" = false")
 	@Getter
 	@Setter
 	public static class TicketAttachment extends AuditableEntity {
@@ -331,7 +330,7 @@ public final class Entities {
 
 	@Entity
 	@Table(name = "TicketFollowers")
-	@SQLRestriction("IsDeleted = 0")
+	@SQLRestriction("\"IsDeleted\" = false")
 	@Getter
 	@Setter
 	public static class TicketFollower extends AuditableEntity {
@@ -349,7 +348,7 @@ public final class Entities {
 
 	@Entity
 	@Table(name = "Incidents")
-	@SQLRestriction("IsDeleted = 0")
+	@SQLRestriction("\"IsDeleted\" = false")
 	@Getter
 	@Setter
 	public static class Incident extends AuditableEntity {
@@ -390,7 +389,7 @@ public final class Entities {
 
 	@Entity
 	@Table(name = "IncidentUpdates")
-	@SQLRestriction("IsDeleted = 0")
+	@SQLRestriction("\"IsDeleted\" = false")
 	@Getter
 	@Setter
 	public static class IncidentUpdate extends AuditableEntity {
@@ -412,7 +411,7 @@ public final class Entities {
 
 	@Entity
 	@Table(name = "IncidentSubscribers")
-	@SQLRestriction("IsDeleted = 0")
+	@SQLRestriction("\"IsDeleted\" = false")
 	@Getter
 	@Setter
 	public static class IncidentSubscriber extends AuditableEntity {
@@ -436,7 +435,7 @@ public final class Entities {
 
 	@Entity
 	@Table(name = "TicketIncidentLinks")
-	@SQLRestriction("IsDeleted = 0")
+	@SQLRestriction("\"IsDeleted\" = false")
 	@Getter
 	@Setter
 	public static class TicketIncidentLink extends AuditableEntity {
@@ -456,7 +455,7 @@ public final class Entities {
 
 	@Entity
 	@Table(name = "SlaPolicies")
-	@SQLRestriction("IsDeleted = 0")
+	@SQLRestriction("\"IsDeleted\" = false")
 	@Getter
 	@Setter
 	public static class SlaPolicy extends AuditableEntity {
@@ -476,7 +475,7 @@ public final class Entities {
 
 	@Entity
 	@Table(name = "SlaPolicyTiers")
-	@SQLRestriction("IsDeleted = 0")
+	@SQLRestriction("\"IsDeleted\" = false")
 	@Getter
 	@Setter
 	public static class SlaPolicyTier extends AuditableEntity {
@@ -499,7 +498,7 @@ public final class Entities {
 
 	@Entity
 	@Table(name = "TicketSlaClocks")
-	@SQLRestriction("IsDeleted = 0")
+	@SQLRestriction("\"IsDeleted\" = false")
 	@Getter
 	@Setter
 	public static class TicketSlaClock extends AuditableEntity {
@@ -533,7 +532,7 @@ public final class Entities {
 
 	@Entity
 	@Table(name = "SlaEvents")
-	@SQLRestriction("IsDeleted = 0")
+	@SQLRestriction("\"IsDeleted\" = false")
 	@Getter
 	@Setter
 	public static class SlaEvent extends AuditableEntity {
@@ -550,7 +549,7 @@ public final class Entities {
 
 	@Entity
 	@Table(name = "InAppNotifications")
-	@SQLRestriction("IsDeleted = 0")
+	@SQLRestriction("\"IsDeleted\" = false")
 	@Getter
 	@Setter
 	public static class InAppNotification extends AuditableEntity {
@@ -575,7 +574,7 @@ public final class Entities {
 
 	@Entity
 	@Table(name = "PlatformFeedback")
-	@SQLRestriction("IsDeleted = 0")
+	@SQLRestriction("\"IsDeleted\" = false")
 	@Getter
 	@Setter
 	public static class PlatformFeedback extends AuditableEntity {
