@@ -1,15 +1,20 @@
 package com.newmark.ehts.web;
 
-import com.newmark.ehts.domain.enums.AppEnums;
+import com.newmark.ehts.domain.enums.RequesterRoleTier;
+import com.newmark.ehts.dto.common.PagedResultDto;
+import com.newmark.ehts.dto.user.AgentUserDetailDto;
+import com.newmark.ehts.dto.user.AssignRolesRequest;
+import com.newmark.ehts.dto.user.CreateUserRequest;
+import com.newmark.ehts.dto.user.SetUserDepartmentAccessRequest;
+import com.newmark.ehts.dto.user.UpdateRequesterRoleTierRequest;
+import com.newmark.ehts.dto.user.UserDepartmentAccessDetailDto;
+import com.newmark.ehts.dto.user.UserDetailDto;
+import com.newmark.ehts.dto.user.UserProfileDetailDto;
+import com.newmark.ehts.dto.user.UserSummaryDetailDto;
+import com.newmark.ehts.security.AuthRoles;
 import com.newmark.ehts.service.UserService;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,8 +28,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -37,93 +42,86 @@ public class UsersController {
 	}
 
 	@GetMapping("/me")
-	public Map<String, Object> me() {
+	public UserProfileDetailDto me() {
 		return service.me();
 	}
 
 	@GetMapping("/me/photo")
-	public ResponseEntity<byte[]> photo() {
-		byte[] data = service.photo();
-		if (data == null) {
-			return ResponseEntity.notFound().build();
-		}
-		return ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG).body(data);
+	public ResponseEntity<byte[]> myPhoto() {
+		return service.myPhoto();
 	}
 
 	@GetMapping("/agents")
-	@PreAuthorize("hasAnyRole('SystemAdmin','ApplicationSupport','ITAgent','FacilitiesAgent','HRAgent','TransportAgent','DepartmentManager')")
-	public List<Map<String, Object>> agents(@RequestParam(required = false) UUID departmentId) {
+	@PreAuthorize(AuthRoles.AGENT)
+	public List<AgentUserDetailDto> agents(@RequestParam(required = false) UUID departmentId) {
 		return service.agents(departmentId);
 	}
 
 	@GetMapping("/me/department-access")
-	public List<Map<String, Object>> myAccess() {
+	public List<UserDepartmentAccessDetailDto> myAccess() {
 		return service.myAccess();
 	}
 
 	@GetMapping
-	@PreAuthorize("hasRole('SystemAdmin')")
-	public Object list(
+	@PreAuthorize(AuthRoles.ADMIN)
+	public PagedResultDto<UserSummaryDetailDto> list(
 			@RequestParam(defaultValue = "0") int skip,
 			@RequestParam(defaultValue = "50") int take,
-			@RequestParam(required = false) Boolean isActive) {
-		return service.list(skip, take, isActive);
+			@RequestParam(required = false) Boolean isActive,
+			@RequestParam(required = false) String search,
+			@RequestParam(required = false) RequesterRoleTier requesterRoleTier,
+			@RequestParam(required = false) String joinedWithin,
+			@RequestParam(required = false) Instant joinedFrom,
+			@RequestParam(required = false) Instant joinedTo,
+			@RequestParam(required = false) String sortBy) {
+		return service.list(skip, take, isActive, search, requesterRoleTier, joinedWithin, joinedFrom, joinedTo, sortBy);
 	}
 
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
-	@PreAuthorize("hasRole('SystemAdmin')")
-	public Map<String, Object> create(@Valid @RequestBody CreateUserRequest request) {
-		return service.create(
-				request.email(),
-				request.password(),
-				request.displayName(),
-				request.requesterRoleTier(),
-				request.roles(),
-				request.departmentAccess());
+	@PreAuthorize(AuthRoles.ADMIN)
+	public UserDetailDto create(@Valid @RequestBody CreateUserRequest request) {
+		return service.create(request);
+	}
+
+	@GetMapping("/{id}/photo")
+	public ResponseEntity<byte[]> photo(@PathVariable UUID id) {
+		return service.photo(id);
+	}
+
+	@GetMapping("/{id}/directory")
+	public UserProfileDetailDto directory(@PathVariable UUID id) {
+		return service.directory(id);
 	}
 
 	@GetMapping("/{id}")
-	@PreAuthorize("hasRole('SystemAdmin')")
-	public Map<String, Object> get(@PathVariable UUID id) {
+	@PreAuthorize(AuthRoles.ADMIN)
+	public UserDetailDto get(@PathVariable UUID id) {
 		return service.get(id);
 	}
 
 	@PatchMapping("/{id}/requester-tier")
-	@PreAuthorize("hasRole('SystemAdmin')")
-	public Map<String, Object> tier(@PathVariable UUID id, @RequestBody UpdateTierRequest request) {
-		return service.tier(id, request.requesterRoleTier());
+	@PreAuthorize(AuthRoles.ADMIN)
+	public UserDetailDto tier(@PathVariable UUID id, @Valid @RequestBody UpdateRequesterRoleTierRequest request) {
+		return service.tier(id, request);
 	}
 
 	@PatchMapping("/{id}/roles")
-	@PreAuthorize("hasRole('SystemAdmin')")
-	public Map<String, Object> roles(@PathVariable UUID id, @RequestBody AssignRolesRequest request) {
-		return service.roles(id, request.roles());
+	@PreAuthorize(AuthRoles.ADMIN)
+	public UserDetailDto roles(@PathVariable UUID id, @Valid @RequestBody AssignRolesRequest request) {
+		return service.roles(id, request);
 	}
 
 	@GetMapping("/{id}/department-access")
-	@PreAuthorize("hasRole('SystemAdmin')")
-	public List<Map<String, Object>> access(@PathVariable UUID id) {
+	@PreAuthorize(AuthRoles.ADMIN)
+	public List<UserDepartmentAccessDetailDto> access(@PathVariable UUID id) {
 		return service.access(id);
 	}
 
 	@PutMapping("/{id}/department-access")
-	@PreAuthorize("hasRole('SystemAdmin')")
-	public List<Map<String, Object>> access(@PathVariable UUID id, @RequestBody SetAccessRequest request) {
-		return service.setAccess(id, request.departmentAccess());
+	@PreAuthorize(AuthRoles.ADMIN)
+	public List<UserDepartmentAccessDetailDto> access(
+			@PathVariable UUID id, @Valid @RequestBody SetUserDepartmentAccessRequest request) {
+		return service.setAccess(id, request);
 	}
-
-	public record CreateUserRequest(
-			@Email String email,
-			@Size(min = 8) String password,
-			@NotBlank String displayName,
-			@NotNull AppEnums.RequesterRoleTier requesterRoleTier,
-			@NotEmpty List<AppEnums.UserRole> roles,
-			List<UserService.DepartmentAccessInput> departmentAccess) {}
-
-	public record UpdateTierRequest(AppEnums.RequesterRoleTier requesterRoleTier) {}
-
-	public record AssignRolesRequest(List<AppEnums.UserRole> roles) {}
-
-	public record SetAccessRequest(List<UserService.DepartmentAccessInput> departmentAccess) {}
 }

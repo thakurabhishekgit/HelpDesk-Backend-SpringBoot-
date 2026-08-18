@@ -1,6 +1,16 @@
 package com.newmark.ehts.web;
 
+import com.newmark.ehts.dto.common.PagedResultDto;
+import com.newmark.ehts.dto.sla.CreateSlaPolicyRequest;
+import com.newmark.ehts.dto.sla.SetSlaPolicyTiersRequest;
+import com.newmark.ehts.dto.sla.SlaEventDetailDto;
+import com.newmark.ehts.dto.sla.SlaPolicyDetailDto;
+import com.newmark.ehts.dto.sla.SlaPolicySummaryDetailDto;
+import com.newmark.ehts.dto.sla.TicketSlaDetailDto;
+import com.newmark.ehts.dto.sla.UpdateSlaPolicyRequest;
+import com.newmark.ehts.security.AuthRoles;
 import com.newmark.ehts.service.SlaService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,7 +24,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -27,8 +36,8 @@ public class SlaController {
 	}
 
 	@GetMapping("/policies")
-	@PreAuthorize("hasRole('SystemAdmin')")
-	public Object policies(
+	@PreAuthorize(AuthRoles.ADMIN)
+	public PagedResultDto<SlaPolicySummaryDetailDto> policies(
 			@RequestParam(defaultValue = "0") int skip,
 			@RequestParam(defaultValue = "50") int take,
 			@RequestParam(defaultValue = "true") Boolean isActive) {
@@ -36,59 +45,37 @@ public class SlaController {
 	}
 
 	@GetMapping("/policies/{id}")
-	@PreAuthorize("hasRole('SystemAdmin')")
-	public Map<String, Object> policy(@PathVariable UUID id) {
+	@PreAuthorize(AuthRoles.ADMIN)
+	public SlaPolicyDetailDto policy(@PathVariable UUID id) {
 		return service.policy(id);
 	}
 
 	@PostMapping("/policies")
 	@ResponseStatus(HttpStatus.CREATED)
-	@PreAuthorize("hasRole('SystemAdmin')")
-	public Map<String, Object> create(@RequestBody PolicyRequest request) {
-		return service.create(
-				request.name(),
-				request.description(),
-				request.isDefault(),
-				request.isActive(),
-				request.warningThresholdPercent(),
-				request.tiers());
+	@PreAuthorize(AuthRoles.ADMIN)
+	public SlaPolicyDetailDto create(@Valid @RequestBody CreateSlaPolicyRequest request) {
+		return service.create(request);
 	}
 
 	@PutMapping("/policies/{id}")
-	@PreAuthorize("hasRole('SystemAdmin')")
-	public Map<String, Object> update(@PathVariable UUID id, @RequestBody PolicyRequest request) {
-		return service.update(
-				id,
-				request.name(),
-				request.description(),
-				request.isDefault(),
-				request.isActive(),
-				request.warningThresholdPercent());
+	@PreAuthorize(AuthRoles.ADMIN)
+	public SlaPolicyDetailDto update(@PathVariable UUID id, @Valid @RequestBody UpdateSlaPolicyRequest request) {
+		return service.update(id, request);
 	}
 
 	@PutMapping("/policies/{id}/tiers")
-	@PreAuthorize("hasRole('SystemAdmin')")
-	public Map<String, Object> tiers(@PathVariable UUID id, @RequestBody TiersRequest request) {
-		return service.setTiers(id, request.tiers());
+	@PreAuthorize(AuthRoles.ADMIN)
+	public SlaPolicyDetailDto tiers(@PathVariable UUID id, @Valid @RequestBody SetSlaPolicyTiersRequest request) {
+		return service.setTiers(id, request);
 	}
 
 	@GetMapping("/tickets/{ticketId}")
-	public Map<String, Object> ticket(@PathVariable UUID ticketId) {
+	public TicketSlaDetailDto ticket(@PathVariable UUID ticketId) {
 		return service.ticket(ticketId);
 	}
 
 	@GetMapping("/tickets/{ticketId}/events")
-	public List<Map<String, Object>> events(@PathVariable UUID ticketId) {
+	public List<SlaEventDetailDto> events(@PathVariable UUID ticketId) {
 		return service.events(ticketId);
 	}
-
-	public record PolicyRequest(
-			String name,
-			String description,
-			boolean isDefault,
-			boolean isActive,
-			int warningThresholdPercent,
-			List<SlaService.TierInput> tiers) {}
-
-	public record TiersRequest(List<SlaService.TierInput> tiers) {}
 }

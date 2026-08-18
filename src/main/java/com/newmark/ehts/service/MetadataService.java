@@ -1,39 +1,53 @@
 package com.newmark.ehts.service;
 
-import com.newmark.ehts.domain.enums.AppEnums;
-import com.newmark.ehts.dto.common.DtoModels;
+import com.newmark.ehts.domain.enums.CommentType;
+import com.newmark.ehts.domain.enums.DepartmentCode;
+import com.newmark.ehts.domain.enums.FeedbackCategory;
+import com.newmark.ehts.domain.enums.IncidentSeverity;
+import com.newmark.ehts.domain.enums.IncidentStatus;
+import com.newmark.ehts.domain.enums.IntEnum;
+import com.newmark.ehts.domain.enums.NotificationChannel;
+import com.newmark.ehts.domain.enums.RequesterRoleTier;
+import com.newmark.ehts.domain.enums.SlaClockStatus;
+import com.newmark.ehts.domain.enums.SlaEventType;
+import com.newmark.ehts.domain.enums.SlaMetricType;
+import com.newmark.ehts.domain.enums.TicketPriority;
+import com.newmark.ehts.domain.enums.TicketSource;
+import com.newmark.ehts.domain.enums.TicketStatus;
+import com.newmark.ehts.domain.enums.TicketVisibility;
+import com.newmark.ehts.domain.enums.UserRole;
+import com.newmark.ehts.dto.common.EnumDetailDto;
+import com.newmark.ehts.dto.metadata.MetadataEnumsDto;
 import org.springframework.stereotype.Service;
 
 import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
-/**
- * Mirrors .NET MetadataService / MetadataEnumsDto — SPA expects {@code { enums: { ticketStatus: [...] } }}.
- */
 @Service
 public class MetadataService {
-	public Map<String, Object> enums() {
-		Map<String, Object> enums = new LinkedHashMap<>();
-		add(enums, "userRole", AppEnums.UserRole.values());
-		add(enums, "requesterRoleTier", AppEnums.RequesterRoleTier.values());
-		add(enums, "departmentCode", AppEnums.DepartmentCode.values());
-		add(enums, "ticketStatus", AppEnums.TicketStatus.values());
-		add(enums, "ticketPriority", AppEnums.TicketPriority.values());
-		add(enums, "ticketVisibility", AppEnums.TicketVisibility.values());
-		add(enums, "ticketSource", AppEnums.TicketSource.values());
-		add(enums, "commentType", AppEnums.CommentType.values());
-		add(enums, "slaMetricType", AppEnums.SlaMetricType.values());
-		add(enums, "slaClockStatus", AppEnums.SlaClockStatus.values());
-		add(enums, "slaEventType", AppEnums.SlaEventType.values());
-		add(enums, "notificationChannel", AppEnums.NotificationChannel.values());
-		add(enums, "incidentStatus", AppEnums.IncidentStatus.values());
-		add(enums, "incidentSeverity", AppEnums.IncidentSeverity.values());
-		add(enums, "feedbackCategory", AppEnums.FeedbackCategory.values());
-		return Map.of("enums", enums);
+	public MetadataEnumsDto enums() {
+		Map<String, List<EnumDetailDto>> enums = new LinkedHashMap<>();
+		add(enums, "userRole", UserRole.values());
+		add(enums, "requesterRoleTier", RequesterRoleTier.values());
+		add(enums, "departmentCode", DepartmentCode.values());
+		add(enums, "ticketStatus", TicketStatus.values());
+		add(enums, "ticketPriority", TicketPriority.values());
+		add(enums, "ticketVisibility", TicketVisibility.values());
+		add(enums, "ticketSource", TicketSource.values());
+		add(enums, "commentType", CommentType.values());
+		add(enums, "slaMetricType", SlaMetricType.values());
+		add(enums, "slaClockStatus", SlaClockStatus.values());
+		add(enums, "slaEventType", SlaEventType.values());
+		add(enums, "notificationChannel", NotificationChannel.values());
+		add(enums, "incidentStatus", IncidentStatus.values());
+		add(enums, "incidentSeverity", IncidentSeverity.values());
+		add(enums, "feedbackCategory", FeedbackCategory.values());
+		return new MetadataEnumsDto(enums);
 	}
 
-	private static void add(Map<String, Object> out, String name, AppEnums.IntEnum[] values) {
-		out.put(name, Arrays.stream(values).map(DtoModels.EnumDetailDto::of).toList());
+	private static void add(Map<String, List<EnumDetailDto>> out, String name, IntEnum[] values) {
+		out.put(name, Arrays.stream(values).map(EnumDetailDto::of).toList());
 	}
 }

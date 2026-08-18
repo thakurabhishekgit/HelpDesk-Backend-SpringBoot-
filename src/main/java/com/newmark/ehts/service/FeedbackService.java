@@ -1,54 +1,61 @@
 package com.newmark.ehts.service;
 
-import com.newmark.ehts.domain.entity.Entities;
-import com.newmark.ehts.domain.enums.AppEnums;
-import com.newmark.ehts.dto.common.DtoModels;
+import com.newmark.ehts.domain.entity.PlatformFeedback;
+import com.newmark.ehts.dto.common.PagedResultDto;
+import com.newmark.ehts.dto.feedback.CreatePlatformFeedbackRequest;
+import com.newmark.ehts.dto.feedback.PlatformFeedbackDetailDto;
+import com.newmark.ehts.dto.common.EnumDetailDto;
+import com.newmark.ehts.mapper.ReferenceMapper;
 import com.newmark.ehts.repository.PlatformFeedbackRepository;
 import com.newmark.ehts.repository.UserRepository;
 import com.newmark.ehts.security.CurrentUser;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Map;
-
 @Service
 public class FeedbackService {
 	private final PlatformFeedbackRepository feedback;
 	private final UserRepository users;
 	private final CurrentUser current;
+	private final ReferenceMapper refs;
 
 	public FeedbackService(
-			PlatformFeedbackRepository feedback, UserRepository users, CurrentUser current) {
+			PlatformFeedbackRepository feedback, UserRepository users, CurrentUser current, ReferenceMapper refs) {
 		this.feedback = feedback;
 		this.users = users;
 		this.current = current;
+		this.refs = refs;
 	}
 
 	@Transactional
-	public Map<String, Object> create(AppEnums.FeedbackCategory category, String message, Integer rating) {
+	public PlatformFeedbackDetailDto create(CreatePlatformFeedbackRequest request) {
 		var user = users.findById(current.id()).orElseThrow();
-		var item = new Entities.PlatformFeedback();
+		var item = new PlatformFeedback();
 		item.setOrganizationId(user.getOrganizationId());
 		item.setSubmittedByUserId(user.getId());
-		item.setCategory(category);
-		item.setMessage(message);
-		item.setRating(rating);
+		item.setCategory(request.category());
+		item.setMessage(request.message());
+		item.setRating(request.rating());
 		item.setCreatedBy(user.getId());
-		return EntityViews.of(feedback.save(item));
+		return toDto(feedback.save(item));
 	}
 
-	public DtoModels.PagedResultDto<Map<String, Object>> mine(int skip, int take) {
-		return DtoModels.PagedResultDto.slice(
-				feedback.findAll().stream()
-						.filter(item -> item.getSubmittedByUserId().equals(current.id()))
-						.map(EntityViews::of)
-						.toList(),
-				skip,
-				take);
+	public PagedResultDto<PlatformFeedbackDetailDto> mine(int skip, int take) {
+		return PagedResultDto.slice(
+				feedback.findBySubmittedByUserId(current.id()).stream().map(this::toDto).toList(), skip, take);
 	}
 
-	public DtoModels.PagedResultDto<Map<String, Object>> all(int skip, int take) {
-		return DtoModels.PagedResultDto.slice(
-				feedback.findAll().stream().map(EntityViews::of).toList(), skip, take);
+	public PagedResultDto<PlatformFeedbackDetailDto> all(int skip, int take) {
+		return PagedResultDto.slice(feedback.findAll().stream().map(this::toDto).toList(), skip, take);
+	}
+
+	private PlatformFeedbackDetailDto toDto(PlatformFeedback item) {
+		return new PlatformFeedbackDetailDto(
+				item.getId(),
+				EnumDetailDto.of(item.getCategory()),
+				item.getRating(),
+				item.getMessage(),
+				refs.user(users.findById(item.getSubmittedByUserId()).orElse(null)),
+				item.getCreatedAt());
 	}
 }

@@ -1,13 +1,14 @@
 package com.newmark.ehts.web;
 
-import com.newmark.ehts.domain.enums.AppEnums;
+import com.newmark.ehts.dto.auth.AuthResponseDetailDto;
+import com.newmark.ehts.dto.auth.DevLoginRequest;
+import com.newmark.ehts.dto.auth.DevRegisterRequest;
+import com.newmark.ehts.dto.auth.LoginConfigDto;
+import com.newmark.ehts.dto.auth.MicrosoftLoginRequest;
 import com.newmark.ehts.service.AuthService;
 import com.newmark.ehts.service.MicrosoftGraphService.GraphException;
 import com.newmark.ehts.web.advice.GlobalExceptionHandler.UnauthorizedAccessException;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -35,34 +36,33 @@ public class AuthController {
 	}
 
 	@GetMapping("/login-config")
-	public Map<String, Object> loginConfig() {
+	public LoginConfigDto loginConfig() {
 		return auth.loginConfig();
 	}
 
 	@PostMapping("/dev-register")
 	@ResponseStatus(HttpStatus.CREATED)
-	public ResponseEntity<?> devRegister(@Valid @RequestBody DevRegisterRequest request) {
+	public ResponseEntity<AuthResponseDetailDto> devRegister(@Valid @RequestBody DevRegisterRequest request) {
 		try {
-			return ResponseEntity.status(HttpStatus.CREATED).body(
-					auth.register(request.email(), request.password(), request.displayName(), request.requesterRoleTier()));
+			return ResponseEntity.status(HttpStatus.CREATED).body(auth.register(request));
 		} catch (AuthService.NoSuchEndpointException ex) {
 			return ResponseEntity.notFound().build();
 		}
 	}
 
 	@PostMapping("/dev-login")
-	public ResponseEntity<?> devLogin(@Valid @RequestBody DevLoginRequest request) {
+	public ResponseEntity<AuthResponseDetailDto> devLogin(@Valid @RequestBody DevLoginRequest request) {
 		try {
-			return ResponseEntity.ok(auth.login(request.email(), request.password()));
+			return ResponseEntity.ok(auth.login(request));
 		} catch (AuthService.NoSuchEndpointException ex) {
 			return ResponseEntity.notFound().build();
 		}
 	}
 
 	@PostMapping("/admin-login")
-	public ResponseEntity<?> adminLogin(@Valid @RequestBody DevLoginRequest request) {
+	public ResponseEntity<AuthResponseDetailDto> adminLogin(@Valid @RequestBody DevLoginRequest request) {
 		try {
-			return ResponseEntity.ok(auth.adminLogin(request.email(), request.password()));
+			return ResponseEntity.ok(auth.adminLogin(request));
 		} catch (AuthService.NoSuchEndpointException ex) {
 			return ResponseEntity.notFound().build();
 		}
@@ -73,9 +73,9 @@ public class AuthController {
 		log.info("Microsoft login request received (access token length: {})",
 				request.accessToken() == null ? 0 : request.accessToken().length());
 		try {
-			Map<String, Object> response = auth.microsoftLogin(request.accessToken());
+			AuthResponseDetailDto response = auth.microsoftLogin(request.accessToken());
 			log.info("Microsoft login succeeded for {} (UserId: {}, Roles: {})",
-					response.get("email"), response.get("userId"), response.get("roles"));
+					response.email(), response.userId(), response.roles());
 			return ResponseEntity.ok(response);
 		} catch (UnauthorizedAccessException ex) {
 			log.warn("Microsoft login unauthorized: {}", ex.getMessage());
@@ -93,14 +93,4 @@ public class AuthController {
 		body.put("status", status.value());
 		return ResponseEntity.status(status).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(body);
 	}
-
-	public record DevLoginRequest(@Email @NotBlank String email, @NotBlank String password) {}
-
-	public record DevRegisterRequest(
-			@Email @NotBlank String email,
-			@Size(min = 8) String password,
-			@NotBlank String displayName,
-			AppEnums.RequesterRoleTier requesterRoleTier) {}
-
-	public record MicrosoftLoginRequest(@NotBlank String accessToken) {}
 }

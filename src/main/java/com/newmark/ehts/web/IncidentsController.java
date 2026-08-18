@@ -1,9 +1,22 @@
 package com.newmark.ehts.web;
 
-import com.newmark.ehts.domain.enums.AppEnums;
+import com.newmark.ehts.domain.enums.IncidentSeverity;
+import com.newmark.ehts.domain.enums.IncidentStatus;
+import com.newmark.ehts.dto.common.PagedResultDto;
+import com.newmark.ehts.dto.incident.CreateIncidentRequest;
+import com.newmark.ehts.dto.incident.CreateIncidentUpdateRequest;
+import com.newmark.ehts.dto.incident.IncidentDetailDto;
+import com.newmark.ehts.dto.incident.IncidentSubscriberDetailDto;
+import com.newmark.ehts.dto.incident.IncidentSummaryDetailDto;
+import com.newmark.ehts.dto.incident.IncidentUpdateDetailDto;
+import com.newmark.ehts.dto.incident.LinkTicketToIncidentRequest;
+import com.newmark.ehts.dto.incident.LinkedTicketSummaryDto;
+import com.newmark.ehts.dto.incident.MyIncidentsSummaryDetailDto;
+import com.newmark.ehts.dto.incident.SubscribeIncidentRequest;
+import com.newmark.ehts.dto.incident.UpdateIncidentRequest;
+import com.newmark.ehts.dto.incident.UpdateIncidentStatusRequest;
 import com.newmark.ehts.service.IncidentService;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,7 +30,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -30,66 +42,51 @@ public class IncidentsController {
 	}
 
 	@GetMapping
-	public Object list(
+	public PagedResultDto<IncidentSummaryDetailDto> list(
 			@RequestParam(defaultValue = "0") int skip,
 			@RequestParam(defaultValue = "50") int take,
-			@RequestParam(required = false) AppEnums.IncidentStatus status,
-			@RequestParam(required = false) AppEnums.IncidentSeverity severity,
+			@RequestParam(required = false) IncidentStatus status,
+			@RequestParam(required = false) IncidentSeverity severity,
 			@RequestParam(defaultValue = "false") Boolean activeOnly) {
 		return service.list(skip, take, status, severity, activeOnly);
 	}
 
 	@GetMapping("/me/summary")
-	public Map<String, Object> summary() {
+	public MyIncidentsSummaryDetailDto summary() {
 		return service.mySummary();
 	}
 
 	@GetMapping("/me/subscribed")
-	public Object subscribed(
+	public PagedResultDto<IncidentSummaryDetailDto> subscribed(
 			@RequestParam(defaultValue = "0") int skip, @RequestParam(defaultValue = "50") int take) {
 		return service.subscribed(skip, take);
 	}
 
 	@GetMapping("/{id}")
-	public Map<String, Object> get(@PathVariable UUID id) {
+	public IncidentDetailDto get(@PathVariable UUID id) {
 		return service.get(id);
 	}
 
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
-	public Map<String, Object> create(@RequestBody CreateIncidentRequest request) {
-		AppEnums.TicketVisibility visibility =
-				request.visibility() == null ? AppEnums.TicketVisibility.Public : request.visibility();
-		return service.create(
-				request.title(),
-				request.description(),
-				request.severity(),
-				request.ownerDepartmentId(),
-				request.assignedToUserId(),
-				visibility);
+	public IncidentDetailDto create(@Valid @RequestBody CreateIncidentRequest request) {
+		return service.create(request);
 	}
 
 	@PutMapping("/{id}")
-	public Map<String, Object> update(@PathVariable UUID id, @RequestBody UpdateIncidentRequest request) {
-		return service.update(
-				id,
-				request.title(),
-				request.description(),
-				request.severity(),
-				request.ownerDepartmentId(),
-				request.assignedToUserId(),
-				request.visibility());
+	public IncidentDetailDto update(@PathVariable UUID id, @Valid @RequestBody UpdateIncidentRequest request) {
+		return service.update(id, request);
 	}
 
 	@PatchMapping("/{id}/status")
-	public Map<String, Object> status(@PathVariable UUID id, @RequestBody StatusRequest request) {
-		return service.status(id, request.status());
+	public IncidentDetailDto status(@PathVariable UUID id, @Valid @RequestBody UpdateIncidentStatusRequest request) {
+		return service.status(id, request);
 	}
 
 	@PostMapping("/{id}/subscribe")
-	public Map<String, Object> subscribe(
-			@PathVariable UUID id, @RequestBody(required = false) SubscribeRequest request) {
-		return service.subscribe(id, request == null ? null : request.sourceTicketId());
+	public IncidentSubscriberDetailDto subscribe(
+			@PathVariable UUID id, @RequestBody(required = false) SubscribeIncidentRequest request) {
+		return service.subscribe(id, request);
 	}
 
 	@DeleteMapping("/{id}/subscribe/me")
@@ -99,7 +96,7 @@ public class IncidentsController {
 	}
 
 	@GetMapping("/{id}/updates")
-	public Object updates(
+	public PagedResultDto<IncidentUpdateDetailDto> updates(
 			@PathVariable UUID id,
 			@RequestParam(defaultValue = "0") int skip,
 			@RequestParam(defaultValue = "50") int take) {
@@ -108,12 +105,13 @@ public class IncidentsController {
 
 	@PostMapping("/{id}/updates")
 	@ResponseStatus(HttpStatus.CREATED)
-	public Map<String, Object> addUpdate(@PathVariable UUID id, @RequestBody UpdateMessageRequest request) {
-		return service.addUpdate(id, request.message(), request.isPublic(), request.statusChange());
+	public IncidentUpdateDetailDto addUpdate(
+			@PathVariable UUID id, @Valid @RequestBody CreateIncidentUpdateRequest request) {
+		return service.addUpdate(id, request);
 	}
 
 	@GetMapping("/{id}/subscribers")
-	public Object subscribers(
+	public PagedResultDto<IncidentSubscriberDetailDto> subscribers(
 			@PathVariable UUID id,
 			@RequestParam(defaultValue = "0") int skip,
 			@RequestParam(defaultValue = "50") int take) {
@@ -121,7 +119,7 @@ public class IncidentsController {
 	}
 
 	@GetMapping("/{id}/tickets")
-	public Object tickets(
+	public PagedResultDto<LinkedTicketSummaryDto> tickets(
 			@PathVariable UUID id,
 			@RequestParam(defaultValue = "0") int skip,
 			@RequestParam(defaultValue = "50") int take) {
@@ -130,11 +128,11 @@ public class IncidentsController {
 
 	@PostMapping("/{id}/tickets/{ticketId}/link")
 	@ResponseStatus(HttpStatus.CREATED)
-	public Map<String, Object> link(
+	public LinkedTicketSummaryDto link(
 			@PathVariable UUID id,
 			@PathVariable UUID ticketId,
-			@RequestBody(required = false) LinkRequest request) {
-		return service.link(id, ticketId, request == null ? null : request.linkReason());
+			@RequestBody(required = false) LinkTicketToIncidentRequest request) {
+		return service.link(id, ticketId, request);
 	}
 
 	@DeleteMapping("/{id}/tickets/{ticketId}/link")
@@ -142,29 +140,4 @@ public class IncidentsController {
 	public void unlink(@PathVariable UUID id, @PathVariable UUID ticketId) {
 		service.unlink(id, ticketId);
 	}
-
-	public record CreateIncidentRequest(
-			@NotBlank String title,
-			@NotBlank String description,
-			@NotNull AppEnums.IncidentSeverity severity,
-			@NotNull UUID ownerDepartmentId,
-			UUID assignedToUserId,
-			AppEnums.TicketVisibility visibility) {}
-
-	public record UpdateIncidentRequest(
-			String title,
-			String description,
-			AppEnums.IncidentSeverity severity,
-			UUID ownerDepartmentId,
-			UUID assignedToUserId,
-			AppEnums.TicketVisibility visibility) {}
-
-	public record StatusRequest(AppEnums.IncidentStatus status) {}
-
-	public record SubscribeRequest(UUID sourceTicketId) {}
-
-	public record UpdateMessageRequest(
-			String message, boolean isPublic, AppEnums.IncidentStatus statusChange) {}
-
-	public record LinkRequest(String linkReason) {}
 }

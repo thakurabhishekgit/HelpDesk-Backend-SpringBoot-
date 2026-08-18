@@ -1,6 +1,7 @@
 package com.newmark.ehts.service;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.newmark.ehts.dto.auth.EntraProfileDetailDto;
 import com.newmark.ehts.web.advice.GlobalExceptionHandler.UnauthorizedAccessException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,9 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 @Service
 public class MicrosoftGraphService {
@@ -89,19 +88,18 @@ public class MicrosoftGraphService {
 		}
 	}
 
-	public Map<String, Object> toDto(EntraProfile p) {
-		Map<String, Object> m = new LinkedHashMap<>();
-		m.put("objectId", p.objectId());
-		m.put("displayName", p.displayName());
-		m.put("mail", p.mail());
-		m.put("userPrincipalName", p.userPrincipalName());
-		m.put("jobTitle", p.jobTitle());
-		m.put("department", p.department());
-		m.put("officeLocation", p.officeLocation());
-		m.put("mobilePhone", p.mobilePhone());
-		m.put("businessPhones", p.businessPhones() == null ? List.of() : p.businessPhones());
-		m.put("employeeId", p.employeeId());
-		return m;
+	public EntraProfileDetailDto toDto(EntraProfile p) {
+		return new EntraProfileDetailDto(
+				p.objectId(),
+				p.displayName(),
+				p.mail(),
+				p.userPrincipalName(),
+				p.jobTitle(),
+				p.department(),
+				p.officeLocation(),
+				p.mobilePhone(),
+				p.businessPhones() == null ? List.of() : p.businessPhones(),
+				p.employeeId());
 	}
 
 	public record EntraProfile(

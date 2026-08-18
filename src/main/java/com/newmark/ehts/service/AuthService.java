@@ -1,8 +1,17 @@
 package com.newmark.ehts.service;
 
 import com.newmark.ehts.config.AppProperties;
-import com.newmark.ehts.domain.entity.Entities;
-import com.newmark.ehts.domain.enums.AppEnums;
+import com.newmark.ehts.domain.entity.Organization;
+import com.newmark.ehts.domain.entity.User;
+import com.newmark.ehts.domain.entity.UserRoleAssignment;
+import com.newmark.ehts.domain.enums.RequesterRoleTier;
+import com.newmark.ehts.domain.enums.UserRole;
+import com.newmark.ehts.dto.auth.AuthResponseDetailDto;
+import com.newmark.ehts.dto.auth.DevLoginRequest;
+import com.newmark.ehts.dto.auth.DevRegisterRequest;
+import com.newmark.ehts.dto.auth.EntraProfileDetailDto;
+import com.newmark.ehts.dto.auth.LoginConfigDto;
+import com.newmark.ehts.mapper.ReferenceMapper;
 import com.newmark.ehts.repository.OrganizationRepository;
 import com.newmark.ehts.repository.UserRepository;
 import com.newmark.ehts.repository.UserRoleAssignmentRepository;
@@ -17,9 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -33,6 +40,7 @@ public class AuthService {
 	private final JwtService jwt;
 	private final AppProperties appProperties;
 	private final MicrosoftGraphService graph;
+	private final ReferenceMapper refs;
 
 	public AuthService(
 			UserRepository users,
@@ -41,7 +49,8 @@ public class AuthService {
 			PasswordEncoder encoder,
 			JwtService jwt,
 			AppProperties appProperties,
-			MicrosoftGraphService graph) {
+			MicrosoftGraphService graph,
+			ReferenceMapper refs) {
 		this.users = users;
 		this.organizations = organizations;
 		this.roles = roles;
@@ -49,36 +58,27 @@ public class AuthService {
 		this.jwt = jwt;
 		this.appProperties = appProperties;
 		this.graph = graph;
+		this.refs = refs;
 	}
 
-	public Map<String, Object> loginConfig() {
+	public LoginConfigDto loginConfig() {
 		boolean development = appProperties.isDevelopment();
-		var azureAd = appProperties.azureAd();
-		boolean microsoftConfigured = azureAd.tenantId() != null && !azureAd.tenantId().isBlank()
-				&& azureAd.clientId() != null && !azureAd.clientId().isBlank();
-		Map<String, Object> cfg = new LinkedHashMap<>();
-		cfg.put("environment", appProperties.environment());
-		cfg.put("devLoginEnabled", development);
-		cfg.put("adminLoginEnabled", !development);
-		cfg.put("microsoftLoginEnabled", microsoftConfigured);
-		cfg.put("azureAdTenantId", azureAd.tenantId());
-		cfg.put("azureAdClientId", azureAd.clientId());
-		return cfg;
+		return new LoginConfigDto(appProperties.environment(), development, !development);
 	}
 
 	@Transactional
-	public Map<String, Object> register(String email, String password, String displayName, AppEnums.RequesterRoleTier tier) {
+	public AuthResponseDetailDto register(DevRegisterRequest request) {
 		requireDev();
-		if (users.findByEmailIgnoreCase(email.trim()).isPresent()) {
+		if (users.findByEmailIgnoreCase(request.email().trim()).isPresent()) {
 			throw new IllegalStateException("A user with this email already exists.");
 		}
-		Entities.Organization org = activeOrganization();
-		Entities.User user = new Entities.User();
+		Organization org = activeOrganization();
+		User user = new User();
 		user.setOrganizationId(org.getId());
-		user.setEmail(email.trim().toLowerCase());
-		user.setPasswordHash(encoder.encode(password));
-		user.setDisplayName(displayName.trim());
-		user.setRequesterRoleTier(tier == null ? AppEnums.RequesterRoleTier.Associate : tier);
+		user.setEmail(request.email().trim().toLowerCase());
+		user.setPasswordHash(encoder.encode(request.password()));
+		user.setDisplayName(request.displayName().trim());
+		user.setRequesterRoleTier(request.requesterRoleTier() == null ? RequesterRoleTier.Associate : request.requesterRoleTier());
 		user.setCreatedBy(user.getId());
 		users.save(user);
 		assignEmployeeRole(user, org.getId());
@@ -86,25 +86,21 @@ public class AuthService {
 	}
 
 	@Transactional
-	public Map<String, Object> login(String email, String password) {
+	public AuthResponseDetailDto login(DevLoginRequest request) {
 		requireDev();
-		return authenticate(email, password, false);
+		return authenticate(request.email(), request.password(), false);
 	}
 
 	@Transactional
-	public Map<String, Object> adminLogin(String email, String password) {
+	public AuthResponseDetailDto adminLogin(DevLoginRequest request) {
 		if (appProperties.isDevelopment()) {
 			throw new NoSuchEndpointException();
 		}
-		return authenticate(email, password, true);
+		return authenticate(request.email(), request.password(), true);
 	}
 
-	/**
-	 * Microsoft Entra / Graph login — same contract as .NET POST /api/auth/microsoft-login.
-	 * Accepts SPA MSAL access token, loads /me (+ photo), JIT-provisions or links user, returns app JWT.
-	 */
 	@Transactional
-	public Map<String, Object> microsoftLogin(String accessToken) {
+	public AuthResponseDetailDto microsoftLogin(String accessToken) {
 		if (accessToken == null || accessToken.isBlank()) {
 			throw new UnauthorizedAccessException("Access token is required.");
 		}
@@ -120,15 +116,15 @@ public class AuthService {
 				? email
 				: entra.displayName().trim();
 
-		Entities.Organization organization = activeOrganization();
+		Organization organization = activeOrganization();
 		Instant now = Instant.now();
 
-		Entities.User user = users.findByEntraObjectId(entra.objectId())
+		User user = users.findByEntraObjectId(entra.objectId())
 				.or(() -> users.findByEmailIgnoreCase(email))
 				.orElse(null);
 
 		if (user == null) {
-			user = new Entities.User();
+			user = new User();
 			user.setOrganizationId(organization.getId());
 			user.setEntraObjectId(entra.objectId());
 			user.setEmail(email);
@@ -138,7 +134,7 @@ public class AuthService {
 			user.setDepartment(entra.department());
 			user.setOfficeLocation(entra.officeLocation());
 			user.setPhone(firstPhone(entra));
-			user.setRequesterRoleTier(AppEnums.RequesterRoleTier.Associate);
+			user.setRequesterRoleTier(RequesterRoleTier.Associate);
 			user.setActive(true);
 			user.setCreatedAt(now);
 			user.setCreatedBy(UUID.fromString("00000000-0000-0000-0000-000000000000"));
@@ -153,12 +149,22 @@ public class AuthService {
 			user.setEntraObjectId(entra.objectId());
 			user.setDisplayName(displayName);
 			user.setEmail(email);
-			if (entra.employeeId() != null) user.setEmployeeId(entra.employeeId());
-			if (entra.jobTitle() != null) user.setJobTitle(entra.jobTitle());
-			if (entra.department() != null) user.setDepartment(entra.department());
-			if (entra.officeLocation() != null) user.setOfficeLocation(entra.officeLocation());
+			if (entra.employeeId() != null) {
+				user.setEmployeeId(entra.employeeId());
+			}
+			if (entra.jobTitle() != null) {
+				user.setJobTitle(entra.jobTitle());
+			}
+			if (entra.department() != null) {
+				user.setDepartment(entra.department());
+			}
+			if (entra.officeLocation() != null) {
+				user.setOfficeLocation(entra.officeLocation());
+			}
 			String phone = firstPhone(entra);
-			if (phone != null) user.setPhone(phone);
+			if (phone != null) {
+				user.setPhone(phone);
+			}
 			user.setLastLoginAt(now);
 			user.touch(user.getId());
 			log.info("Linked Microsoft login for existing user {} ({})", email, entra.objectId());
@@ -170,17 +176,17 @@ public class AuthService {
 		}
 
 		users.save(user);
-		return authResponse(user, entra);
+		return authResponse(user, graph.toDto(entra));
 	}
 
-	private Map<String, Object> authenticate(String email, String password, boolean adminOnly) {
-		Entities.User user = users.findByEmailIgnoreCase(email.trim())
+	private AuthResponseDetailDto authenticate(String email, String password, boolean adminOnly) {
+		User user = users.findByEmailIgnoreCase(email.trim())
 				.orElseThrow(() -> new BadCredentialsException("Email or password is incorrect."));
 		if (!user.isActive() || user.getPasswordHash() == null || !encoder.matches(password, user.getPasswordHash())) {
 			throw new BadCredentialsException("Email or password is incorrect.");
 		}
 		List<String> names = activeRoleNames(user);
-		if (adminOnly && names.stream().noneMatch(r -> r.equals(AppEnums.UserRole.SystemAdmin.name()))) {
+		if (adminOnly && names.stream().noneMatch(r -> r.equals(UserRole.SystemAdmin.name()))) {
 			throw new BadCredentialsException("This sign-in is restricted to system administrators.");
 		}
 		user.setLastLoginAt(Instant.now());
@@ -188,35 +194,23 @@ public class AuthService {
 		return authResponse(user, null);
 	}
 
-	private Map<String, Object> authResponse(Entities.User user, MicrosoftGraphService.EntraProfile entra) {
+	private AuthResponseDetailDto authResponse(User user, EntraProfileDetailDto entra) {
 		List<String> names = activeRoleNames(user);
 		JwtService.Token token = jwt.create(user, names);
-		Map<String, Object> out = new LinkedHashMap<>();
-		out.put("token", token.value());
-		out.put("expiresAt", token.expiresAt());
-		out.put("expiresInSeconds", Duration.between(Instant.now(), token.expiresAt()).getSeconds());
-		out.put("tokenType", "Bearer");
-		out.put("userId", user.getId());
-		out.put("email", user.getEmail());
-		out.put("displayName", user.getDisplayName());
-		out.put("roles", names);
-
-		Entities.Organization org = organizations.findById(user.getOrganizationId()).orElse(null);
-		if (org != null) {
-			Map<String, Object> orgDto = new LinkedHashMap<>();
-			orgDto.put("id", org.getId());
-			orgDto.put("code", org.getCode());
-			orgDto.put("name", org.getName());
-			orgDto.put("isActive", org.isActive());
-			out.put("organization", orgDto);
-		}
-		if (entra != null) {
-			out.put("entraProfile", graph.toDto(entra));
-		}
-		return out;
+		return new AuthResponseDetailDto(
+				token.value(),
+				token.expiresAt(),
+				Duration.between(Instant.now(), token.expiresAt()).getSeconds(),
+				"Bearer",
+				user.getId(),
+				user.getEmail(),
+				user.getDisplayName(),
+				names,
+				refs.organization(organizations.findById(user.getOrganizationId()).orElse(null)),
+				entra);
 	}
 
-	private List<String> activeRoleNames(Entities.User user) {
+	private List<String> activeRoleNames(User user) {
 		Instant now = Instant.now();
 		return roles.findByUserId(user.getId()).stream()
 				.filter(r -> (r.getEffectiveFrom() == null || !r.getEffectiveFrom().isAfter(now))
@@ -226,17 +220,17 @@ public class AuthService {
 				.toList();
 	}
 
-	private void assignEmployeeRole(Entities.User user, UUID organizationId) {
-		Entities.UserRoleAssignment role = new Entities.UserRoleAssignment();
+	private void assignEmployeeRole(User user, UUID organizationId) {
+		UserRoleAssignment role = new UserRoleAssignment();
 		role.setOrganizationId(organizationId);
 		role.setUserId(user.getId());
-		role.setRole(AppEnums.UserRole.Employee);
+		role.setRole(UserRole.Employee);
 		role.setEffectiveFrom(Instant.now());
 		role.setCreatedBy(user.getId());
 		roles.save(role);
 	}
 
-	private Entities.Organization activeOrganization() {
+	private Organization activeOrganization() {
 		return organizations.findFirstByIsActiveTrueOrderByCreatedAtAsc()
 				.or(() -> organizations.findAll().stream().findFirst())
 				.orElseThrow(() -> new IllegalStateException("No active organization is configured."));
@@ -268,6 +262,5 @@ public class AuthService {
 		}
 	}
 
-	/** Signals AuthController to return 404 (matches .NET NotFound for wrong env). */
 	public static class NoSuchEndpointException extends RuntimeException {}
 }

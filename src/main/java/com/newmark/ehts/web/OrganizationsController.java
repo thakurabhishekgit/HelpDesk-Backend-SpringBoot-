@@ -1,6 +1,13 @@
 package com.newmark.ehts.web;
 
+import com.newmark.ehts.dto.common.PagedResultDto;
+import com.newmark.ehts.dto.org.CreateOrganizationRequest;
+import com.newmark.ehts.dto.org.OrganizationDetailDto;
+import com.newmark.ehts.dto.org.OrganizationSummaryDetailDto;
+import com.newmark.ehts.dto.org.UpdateOrganizationRequest;
+import com.newmark.ehts.security.AuthRoles;
 import com.newmark.ehts.service.OrganizationService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,12 +20,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Map;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/organizations")
-@PreAuthorize("hasRole('SystemAdmin')")
+@PreAuthorize(AuthRoles.ADMIN)
 public class OrganizationsController {
 	private final OrganizationService service;
 
@@ -27,7 +33,7 @@ public class OrganizationsController {
 	}
 
 	@GetMapping
-	public Object list(
+	public PagedResultDto<OrganizationSummaryDetailDto> list(
 			@RequestParam(defaultValue = "0") int skip,
 			@RequestParam(defaultValue = "50") int take,
 			@RequestParam(required = false) Boolean isActive) {
@@ -35,20 +41,18 @@ public class OrganizationsController {
 	}
 
 	@GetMapping("/{id}")
-	public Map<String, Object> get(@PathVariable UUID id) {
+	public OrganizationDetailDto get(@PathVariable UUID id) {
 		return service.get(id);
 	}
 
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
-	public Map<String, Object> create(@RequestBody OrganizationRequest request) {
-		return service.create(request.code(), request.name(), request.isActive());
+	public OrganizationDetailDto create(@Valid @RequestBody CreateOrganizationRequest request) {
+		return service.create(request);
 	}
 
 	@PutMapping("/{id}")
-	public Map<String, Object> update(@PathVariable UUID id, @RequestBody OrganizationRequest request) {
-		return service.update(id, request.name(), request.isActive());
+	public OrganizationDetailDto update(@PathVariable UUID id, @Valid @RequestBody UpdateOrganizationRequest request) {
+		return service.update(id, request);
 	}
-
-	public record OrganizationRequest(String code, String name, boolean isActive) {}
 }

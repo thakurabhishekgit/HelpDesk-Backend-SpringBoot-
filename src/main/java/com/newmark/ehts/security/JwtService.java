@@ -1,6 +1,6 @@
 package com.newmark.ehts.security;
 
-import com.newmark.ehts.domain.entity.Entities;
+import com.newmark.ehts.domain.entity.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -25,7 +25,7 @@ public class JwtService {
 		this.key = Keys.hmacShaKeyFor(properties.signingKey().getBytes(StandardCharsets.UTF_8));
 	}
 
-	public Token create(Entities.User user, List<String> roles) {
+	public Token create(User user, List<String> roles) {
 		Instant now = Instant.now();
 		Instant expires = now.plus(properties.expiryHours(), ChronoUnit.HOURS);
 		String jwt = Jwts.builder().issuer(properties.issuer()).audience().add(properties.audience()).and()

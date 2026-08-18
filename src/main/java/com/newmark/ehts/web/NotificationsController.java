@@ -1,5 +1,8 @@
 package com.newmark.ehts.web;
 
+import com.newmark.ehts.dto.common.PagedResultDto;
+import com.newmark.ehts.dto.notification.InAppNotificationDetailDto;
+import com.newmark.ehts.dto.notification.UnreadNotificationCountDto;
 import com.newmark.ehts.service.NotificationService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -10,7 +13,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -23,7 +25,7 @@ public class NotificationsController {
 	}
 
 	@GetMapping("/me")
-	public Object mine(
+	public PagedResultDto<InAppNotificationDetailDto> mine(
 			@RequestParam(defaultValue = "0") int skip,
 			@RequestParam(defaultValue = "50") int take,
 			@RequestParam(required = false) Boolean unreadOnly) {
@@ -31,7 +33,7 @@ public class NotificationsController {
 	}
 
 	@GetMapping("/me/unread-count")
-	public Map<String, Object> unread() {
+	public UnreadNotificationCountDto unread() {
 		return service.unread();
 	}
 

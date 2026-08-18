@@ -1,7 +1,25 @@
 package com.newmark.ehts.web;
 
-import com.newmark.ehts.domain.enums.AppEnums;
+import com.newmark.ehts.dto.common.PagedResultDto;
+import com.newmark.ehts.dto.department.CategoryDetailDto;
+import com.newmark.ehts.dto.department.CategorySummaryDetailDto;
+import com.newmark.ehts.dto.department.CreateCategoryRequest;
+import com.newmark.ehts.dto.department.CreateDepartmentRequest;
+import com.newmark.ehts.dto.department.CreateSubCategoryRequest;
+import com.newmark.ehts.dto.department.DepartmentDetailDto;
+import com.newmark.ehts.dto.department.DepartmentSummaryDetailDto;
+import com.newmark.ehts.dto.department.SeedTaxonomyResultDto;
+import com.newmark.ehts.dto.department.SubCategoryDetailDto;
+import com.newmark.ehts.dto.department.SubCategorySummaryDetailDto;
+import com.newmark.ehts.dto.department.UpdateCategoryRequest;
+import com.newmark.ehts.dto.department.UpdateDepartmentRequest;
+import com.newmark.ehts.dto.department.UpdateSubCategoryRequest;
+import com.newmark.ehts.dto.user.AddDepartmentAgentRequest;
+import com.newmark.ehts.dto.user.AgentUserDetailDto;
+import com.newmark.ehts.dto.user.DepartmentAgentCandidateDetailDto;
+import com.newmark.ehts.security.AuthRoles;
 import com.newmark.ehts.service.DepartmentService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -15,7 +33,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Map;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -28,7 +46,7 @@ public class DepartmentsController {
 	}
 
 	@GetMapping
-	public Object list(
+	public PagedResultDto<DepartmentSummaryDetailDto> list(
 			@RequestParam(defaultValue = "0") int skip,
 			@RequestParam(defaultValue = "50") int take,
 			@RequestParam(defaultValue = "true") Boolean isActive) {
@@ -36,28 +54,45 @@ public class DepartmentsController {
 	}
 
 	@PostMapping("/seed-default-taxonomy")
-	@PreAuthorize("hasRole('SystemAdmin')")
-	public Map<String, Object> seed() {
+	@PreAuthorize(AuthRoles.ADMIN)
+	public SeedTaxonomyResultDto seed() {
 		return service.seed();
 	}
 
 	@GetMapping("/categories/{categoryId}")
-	public Map<String, Object> category(@PathVariable UUID categoryId) {
+	public CategoryDetailDto category(@PathVariable UUID categoryId) {
 		return service.category(categoryId);
 	}
 
 	@GetMapping("/subcategories/{subCategoryId}")
-	public Map<String, Object> subCategory(@PathVariable UUID subCategoryId) {
+	public SubCategoryDetailDto subCategory(@PathVariable UUID subCategoryId) {
 		return service.subCategory(subCategoryId);
 	}
 
+	@GetMapping("/{departmentId}/agent-candidates")
+	@PreAuthorize(AuthRoles.AGENT)
+	public List<DepartmentAgentCandidateDetailDto> agentCandidates(
+			@PathVariable UUID departmentId,
+			@RequestParam(required = false) String search,
+			@RequestParam(defaultValue = "20") int take) {
+		return service.agentCandidates(departmentId, search, take);
+	}
+
+	@PostMapping("/{departmentId}/agents")
+	@PreAuthorize(AuthRoles.ADMIN)
+	@ResponseStatus(HttpStatus.CREATED)
+	public AgentUserDetailDto addAgent(
+			@PathVariable UUID departmentId, @Valid @RequestBody AddDepartmentAgentRequest request) {
+		return service.addAgent(departmentId, request);
+	}
+
 	@GetMapping("/{id}")
-	public Map<String, Object> get(@PathVariable UUID id) {
+	public DepartmentDetailDto get(@PathVariable UUID id) {
 		return service.get(id);
 	}
 
 	@GetMapping("/{departmentId}/categories")
-	public Object categories(
+	public PagedResultDto<CategorySummaryDetailDto> categories(
 			@PathVariable UUID departmentId,
 			@RequestParam(defaultValue = "0") int skip,
 			@RequestParam(defaultValue = "50") int take,
@@ -66,7 +101,7 @@ public class DepartmentsController {
 	}
 
 	@GetMapping("/categories/{categoryId}/subcategories")
-	public Object subCategories(
+	public PagedResultDto<SubCategorySummaryDetailDto> subCategories(
 			@PathVariable UUID categoryId,
 			@RequestParam(defaultValue = "0") int skip,
 			@RequestParam(defaultValue = "50") int take,
@@ -75,7 +110,7 @@ public class DepartmentsController {
 	}
 
 	@GetMapping("/{departmentId}/subcategories")
-	public Object deptSubCategories(
+	public PagedResultDto<SubCategorySummaryDetailDto> deptSubCategories(
 			@PathVariable UUID departmentId,
 			@RequestParam(defaultValue = "0") int skip,
 			@RequestParam(defaultValue = "50") int take,
@@ -85,100 +120,65 @@ public class DepartmentsController {
 
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
-	@PreAuthorize("hasRole('SystemAdmin')")
-	public Map<String, Object> create(@RequestBody DepartmentRequest request) {
-		return service.create(
-				request.name(),
-				request.description(),
-				request.emailAlias(),
-				request.code(),
-				request.sortOrder(),
-				request.isActive());
+	@PreAuthorize(AuthRoles.ADMIN)
+	public DepartmentDetailDto create(@Valid @RequestBody CreateDepartmentRequest request) {
+		return service.create(request);
 	}
 
 	@PostMapping("/{departmentId}/categories")
 	@ResponseStatus(HttpStatus.CREATED)
-	@PreAuthorize("hasRole('SystemAdmin')")
-	public Map<String, Object> addCategory(
-			@PathVariable UUID departmentId, @RequestBody CategoryRequest request) {
-		return service.addCategory(departmentId, request.name(), request.description(), request.isActive());
+	@PreAuthorize(AuthRoles.ADMIN)
+	public CategoryDetailDto addCategory(
+			@PathVariable UUID departmentId, @Valid @RequestBody CreateCategoryRequest request) {
+		return service.addCategory(departmentId, request);
 	}
 
 	@PostMapping("/categories/{categoryId}/subcategories")
 	@ResponseStatus(HttpStatus.CREATED)
-	@PreAuthorize("hasRole('SystemAdmin')")
-	public Map<String, Object> addSubCategory(
-			@PathVariable UUID categoryId, @RequestBody SubCategoryRequest request) {
-		return service.addSubCategory(
-				categoryId,
-				request.name(),
-				request.isActive(),
-				request.firstResponseMinutes(),
-				request.resolutionMinutes());
+	@PreAuthorize(AuthRoles.ADMIN)
+	public SubCategoryDetailDto addSubCategory(
+			@PathVariable UUID categoryId, @Valid @RequestBody CreateSubCategoryRequest request) {
+		return service.addSubCategory(categoryId, request);
 	}
 
 	@PutMapping("/{id}")
-	@PreAuthorize("hasRole('SystemAdmin')")
-	public Map<String, Object> update(@PathVariable UUID id, @RequestBody DepartmentRequest request) {
-		return service.update(
-				id,
-				request.name(),
-				request.description(),
-				request.emailAlias(),
-				request.sortOrder(),
-				request.isActive());
+	@PreAuthorize(AuthRoles.ADMIN)
+	public DepartmentDetailDto update(@PathVariable UUID id, @Valid @RequestBody UpdateDepartmentRequest request) {
+		return service.update(id, request);
 	}
 
 	@PutMapping("/categories/{categoryId}")
-	@PreAuthorize("hasRole('SystemAdmin')")
-	public Map<String, Object> updateCategory(
-			@PathVariable UUID categoryId, @RequestBody CategoryRequest request) {
-		return service.updateCategory(categoryId, request.name(), request.description(), request.isActive());
+	@PreAuthorize(AuthRoles.ADMIN)
+	public CategoryDetailDto updateCategory(
+			@PathVariable UUID categoryId, @Valid @RequestBody UpdateCategoryRequest request) {
+		return service.updateCategory(categoryId, request);
 	}
 
 	@PutMapping("/subcategories/{subCategoryId}")
-	@PreAuthorize("hasRole('SystemAdmin')")
-	public Map<String, Object> updateSubCategory(
-			@PathVariable UUID subCategoryId, @RequestBody SubCategoryRequest request) {
-		return service.updateSubCategory(
-				subCategoryId,
-				request.name(),
-				request.isActive(),
-				request.firstResponseMinutes(),
-				request.resolutionMinutes());
+	@PreAuthorize(AuthRoles.ADMIN)
+	public SubCategoryDetailDto updateSubCategory(
+			@PathVariable UUID subCategoryId, @Valid @RequestBody UpdateSubCategoryRequest request) {
+		return service.updateSubCategory(subCategoryId, request);
 	}
 
 	@DeleteMapping("/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	@PreAuthorize("hasRole('SystemAdmin')")
+	@PreAuthorize(AuthRoles.ADMIN)
 	public void delete(@PathVariable UUID id) {
 		service.deleteDepartment(id);
 	}
 
 	@DeleteMapping("/categories/{categoryId}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	@PreAuthorize("hasRole('SystemAdmin')")
+	@PreAuthorize(AuthRoles.ADMIN)
 	public void deleteCategory(@PathVariable UUID categoryId) {
 		service.deleteCategory(categoryId);
 	}
 
 	@DeleteMapping("/subcategories/{subCategoryId}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	@PreAuthorize("hasRole('SystemAdmin')")
+	@PreAuthorize(AuthRoles.ADMIN)
 	public void deleteSubCategory(@PathVariable UUID subCategoryId) {
 		service.deleteSubCategory(subCategoryId);
 	}
-
-	public record DepartmentRequest(
-			String name,
-			String description,
-			String emailAlias,
-			AppEnums.DepartmentCode code,
-			int sortOrder,
-			boolean isActive) {}
-
-	public record CategoryRequest(String name, String description, boolean isActive) {}
-
-	public record SubCategoryRequest(
-			String name, boolean isActive, Integer firstResponseMinutes, Integer resolutionMinutes) {}
 }

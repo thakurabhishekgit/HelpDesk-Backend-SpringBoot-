@@ -1,8 +1,20 @@
 package com.newmark.ehts.service;
 
-import com.newmark.ehts.domain.entity.Entities;
-import com.newmark.ehts.domain.enums.AppEnums;
-import com.newmark.ehts.dto.common.DtoModels;
+import com.newmark.ehts.domain.entity.SlaEvent;
+import com.newmark.ehts.domain.entity.SlaPolicy;
+import com.newmark.ehts.domain.entity.SlaPolicyTier;
+import com.newmark.ehts.domain.entity.TicketSlaClock;
+import com.newmark.ehts.dto.common.PagedResultDto;
+import com.newmark.ehts.dto.sla.CreateSlaPolicyRequest;
+import com.newmark.ehts.dto.sla.SlaEventDetailDto;
+import com.newmark.ehts.dto.sla.SlaPolicyDetailDto;
+import com.newmark.ehts.dto.sla.SlaPolicySummaryDetailDto;
+import com.newmark.ehts.dto.sla.SlaPolicyTierItemRequest;
+import com.newmark.ehts.dto.sla.SetSlaPolicyTiersRequest;
+import com.newmark.ehts.dto.sla.TicketSlaClockDetailDto;
+import com.newmark.ehts.dto.sla.TicketSlaDetailDto;
+import com.newmark.ehts.dto.sla.UpdateSlaPolicyRequest;
+import com.newmark.ehts.mapper.SlaMapper;
 import com.newmark.ehts.repository.SlaEventRepository;
 import com.newmark.ehts.repository.SlaPolicyRepository;
 import com.newmark.ehts.repository.SlaPolicyTierRepository;
@@ -13,11 +25,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Map;
 import java.util.NoSuchElementException;
-import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Service
 public class SlaService {
@@ -27,6 +36,7 @@ public class SlaService {
 	private final SlaEventRepository events;
 	private final UserRepository users;
 	private final CurrentUser current;
+	private final SlaMapper mapper;
 
 	public SlaService(
 			SlaPolicyRepository policies,
@@ -34,103 +44,94 @@ public class SlaService {
 			TicketSlaClockRepository clocks,
 			SlaEventRepository events,
 			UserRepository users,
-			CurrentUser current) {
+			CurrentUser current,
+			SlaMapper mapper) {
 		this.policies = policies;
 		this.tiers = tiers;
 		this.clocks = clocks;
 		this.events = events;
 		this.users = users;
 		this.current = current;
+		this.mapper = mapper;
 	}
 
-	public DtoModels.PagedResultDto<Map<String, Object>> policies(int skip, int take, Boolean active) {
-		return DtoModels.PagedResultDto.slice(
-				policies.findAll().stream()
-						.filter(policy -> active == null || policy.isActive() == active)
-						.map(this::detail)
-						.toList(),
-				skip,
-				take);
+	public PagedResultDto<SlaPolicySummaryDetailDto> policies(int skip, int take, Boolean active) {
+		var items = policies.findAll().stream()
+				.filter(policy -> active == null || policy.isActive() == active)
+				.map(policy -> mapper.toSummary(policy, tiers.findBySlaPolicyId(policy.getId()).size()))
+				.toList();
+		return PagedResultDto.slice(items, skip, take);
 	}
 
-	public Map<String, Object> policy(UUID id) {
-		return detail(policies.findById(id).orElseThrow());
+	public SlaPolicyDetailDto policy(UUID id) {
+		return mapper.toDetail(
+				policies.findById(id).orElseThrow(() -> new NoSuchElementException("SLA policy not found.")),
+				tiers.findBySlaPolicyId(id));
 	}
 
 	@Transactional
-	public Map<String, Object> create(
-			String name,
-			String description,
-			boolean isDefault,
-			boolean active,
-			int warning,
-			List<TierInput> values) {
+	public SlaPolicyDetailDto create(CreateSlaPolicyRequest request) {
 		UUID actor = current.id();
 		UUID org = users.findById(actor).orElseThrow().getOrganizationId();
-		var policy = new Entities.SlaPolicy();
+		var policy = new SlaPolicy();
 		policy.setOrganizationId(org);
-		policy.setName(name);
-		policy.setDescription(description);
-		policy.setDefault(isDefault);
-		policy.setActive(active);
-		policy.setWarningThresholdPercent(warning);
+		policy.setName(request.name());
+		policy.setDescription(request.description());
+		policy.setDefault(request.isDefault());
+		policy.setActive(request.isActive());
+		policy.setWarningThresholdPercent(request.warningThresholdPercent() == 0 ? 80 : request.warningThresholdPercent());
 		policy.setCreatedBy(actor);
 		policies.save(policy);
-		setTiers(policy, values, actor);
-		return detail(policy);
+		setTiers(policy, request.tiers(), actor);
+		return policy(policy.getId());
 	}
 
 	@Transactional
-	public Map<String, Object> update(
-			UUID id, String name, String description, boolean isDefault, boolean active, int warning) {
+	public SlaPolicyDetailDto update(UUID id, UpdateSlaPolicyRequest request) {
 		var policy = policies.findById(id).orElseThrow();
-		policy.setName(name);
-		policy.setDescription(description);
-		policy.setDefault(isDefault);
-		policy.setActive(active);
-		policy.setWarningThresholdPercent(warning);
+		policy.setName(request.name());
+		policy.setDescription(request.description());
+		policy.setDefault(request.isDefault());
+		policy.setActive(request.isActive());
+		policy.setWarningThresholdPercent(request.warningThresholdPercent());
 		policy.touch(current.id());
-		return detail(policies.save(policy));
+		policies.save(policy);
+		return policy(id);
 	}
 
 	@Transactional
-	public Map<String, Object> setTiers(UUID id, List<TierInput> values) {
+	public SlaPolicyDetailDto setTiers(UUID id, SetSlaPolicyTiersRequest request) {
 		var policy = policies.findById(id).orElseThrow();
-		setTiers(policy, values, current.id());
-		return detail(policy);
+		setTiers(policy, request.tiers(), current.id());
+		return policy(id);
 	}
 
-	public Map<String, Object> ticket(UUID ticket) {
-		var ticketClocks = clocks.findAll().stream()
-				.filter(clock -> clock.getTicketId().equals(ticket))
-				.map(EntityViews::of)
-				.toList();
+	public TicketSlaDetailDto ticket(UUID ticketId) {
+		List<TicketSlaClock> ticketClocks = clocks.findByTicketId(ticketId);
 		if (ticketClocks.isEmpty()) {
 			throw new NoSuchElementException("SLA clocks not found.");
 		}
-		return Map.of("ticketId", ticket, "clocks", ticketClocks);
+		SlaPolicy policy = policies.findById(ticketClocks.getFirst().getSlaPolicyId()).orElse(null);
+		int warning = policy == null ? 80 : policy.getWarningThresholdPercent();
+		List<TicketSlaClockDetailDto> clockDtos = ticketClocks.stream().map(c -> mapper.toClock(c, warning)).toList();
+		return mapper.toTicketSla(ticketId, policy, clockDtos);
 	}
 
-	public List<Map<String, Object>> events(UUID ticket) {
-		Set<UUID> clockIds = clocks.findAll().stream()
-				.filter(clock -> clock.getTicketId().equals(ticket))
-				.map(Entities.TicketSlaClock::getId)
-				.collect(Collectors.toSet());
-		return events.findAll().stream()
-				.filter(event -> clockIds.contains(event.getTicketSlaClockId()))
-				.map(EntityViews::of)
-				.toList();
+	public List<SlaEventDetailDto> events(UUID ticketId) {
+		List<UUID> clockIds = clocks.findByTicketId(ticketId).stream().map(TicketSlaClock::getId).toList();
+		if (clockIds.isEmpty()) {
+			return List.of();
+		}
+		return events.findByTicketSlaClockIdIn(clockIds).stream().map(mapper::toEvent).toList();
 	}
 
-	private void setTiers(Entities.SlaPolicy policy, List<TierInput> values, UUID actor) {
-		tiers.findAll().stream()
-				.filter(tier -> tier.getSlaPolicyId().equals(policy.getId()))
-				.forEach(tier -> {
-					tier.softDelete(actor);
-					tiers.save(tier);
-				});
-		for (var value : values == null ? List.<TierInput>of() : values) {
-			var tier = new Entities.SlaPolicyTier();
+	private void setTiers(SlaPolicy policy, List<SlaPolicyTierItemRequest> values, UUID actor) {
+		tiers.findBySlaPolicyId(policy.getId()).forEach(tier -> {
+			tier.softDelete(actor);
+			tiers.save(tier);
+		});
+		for (var value : values == null ? List.<SlaPolicyTierItemRequest>of() : values) {
+			var tier = new SlaPolicyTier();
 			tier.setOrganizationId(policy.getOrganizationId());
 			tier.setSlaPolicyId(policy.getId());
 			tier.setRequesterRoleTier(value.requesterRoleTier());
@@ -141,21 +142,4 @@ public class SlaService {
 			tiers.save(tier);
 		}
 	}
-
-	private Map<String, Object> detail(Entities.SlaPolicy policy) {
-		var view = EntityViews.of(policy);
-		view.put(
-				"tiers",
-				tiers.findAll().stream()
-						.filter(tier -> tier.getSlaPolicyId().equals(policy.getId()))
-						.map(EntityViews::of)
-						.toList());
-		return view;
-	}
-
-	public record TierInput(
-			AppEnums.RequesterRoleTier requesterRoleTier,
-			AppEnums.TicketPriority priority,
-			int firstResponseMinutes,
-			int resolutionMinutes) {}
 }

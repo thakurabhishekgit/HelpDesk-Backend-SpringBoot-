@@ -1,7 +1,10 @@
 package com.newmark.ehts.config;
 
-import com.newmark.ehts.domain.entity.Entities;
-import com.newmark.ehts.domain.enums.AppEnums;
+import com.newmark.ehts.domain.entity.Organization;
+import com.newmark.ehts.domain.entity.User;
+import com.newmark.ehts.domain.entity.UserRoleAssignment;
+import com.newmark.ehts.domain.enums.RequesterRoleTier;
+import com.newmark.ehts.domain.enums.UserRole;
 import com.newmark.ehts.repository.OrganizationRepository;
 import com.newmark.ehts.repository.UserRepository;
 import com.newmark.ehts.repository.UserRoleAssignmentRepository;
@@ -44,15 +47,15 @@ public class DevDataInitializer implements ApplicationRunner {
 		if (!properties.isDevelopment()) {
 			return;
 		}
-		Entities.Organization organization = organizations.findFirstByIsActiveTrueOrderByCreatedAtAsc()
+		Organization organization = organizations.findFirstByIsActiveTrueOrderByCreatedAtAsc()
 				.orElseGet(this::createDefaultOrganization);
 		if (users.count() == 0) {
 			createDevAdmin(organization);
 		}
 	}
 
-	private Entities.Organization createDefaultOrganization() {
-		var organization = new Entities.Organization();
+	private Organization createDefaultOrganization() {
+		var organization = new Organization();
 		organization.setOrganizationId(organization.getId());
 		organization.setCode("NMRK");
 		organization.setName("Newmark");
@@ -63,21 +66,21 @@ public class DevDataInitializer implements ApplicationRunner {
 		return organization;
 	}
 
-	private void createDevAdmin(Entities.Organization organization) {
-		var user = new Entities.User();
+	private void createDevAdmin(Organization organization) {
+		var user = new User();
 		user.setOrganizationId(organization.getId());
 		user.setEmail("admin@nmrk.com");
 		user.setPasswordHash(encoder.encode("DevPassword1!"));
 		user.setDisplayName("Admin");
-		user.setRequesterRoleTier(AppEnums.RequesterRoleTier.Associate);
+		user.setRequesterRoleTier(RequesterRoleTier.Associate);
 		user.setActive(true);
 		user.setCreatedBy(user.getId());
 		users.save(user);
 
-		var role = new Entities.UserRoleAssignment();
+		var role = new UserRoleAssignment();
 		role.setOrganizationId(organization.getId());
 		role.setUserId(user.getId());
-		role.setRole(AppEnums.UserRole.SystemAdmin);
+		role.setRole(UserRole.SystemAdmin);
 		role.setEffectiveFrom(Instant.now());
 		role.setCreatedBy(user.getId());
 		roles.save(role);
