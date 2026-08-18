@@ -1,9 +1,13 @@
 package com.newmark.ehts.repository;
 
-import com.newmark.ehts.domain.entity.Entities;
+import com.newmark.ehts.domain.entity.TicketSlaClock;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+
+import java.util.List;
 import java.util.UUID;
 
-public interface TicketSlaClockRepository extends JpaRepository<Entities.TicketSlaClock, UUID>, JpaSpecificationExecutor<Entities.TicketSlaClock> {}
+public interface TicketSlaClockRepository extends JpaRepository<TicketSlaClock, UUID> {
+	List<TicketSlaClock> findByTicketId(UUID ticketId);
 
+	List<TicketSlaClock> findByIsBreached(boolean breached);
+}

@@ -1,9 +1,9 @@
 package com.newmark.ehts.repository;
 
-import com.newmark.ehts.domain.entity.Entities;
+import com.newmark.ehts.domain.entity.SubCategory;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+
 import java.util.UUID;
 
-public interface SubCategoryRepository extends JpaRepository<Entities.SubCategory, UUID>, JpaSpecificationExecutor<Entities.SubCategory> {}
-
+public interface SubCategoryRepository extends JpaRepository<SubCategory, UUID>, JpaSpecificationExecutor<SubCategory> {}

@@ -1,14 +1,31 @@
 package com.newmark.ehts.domain.entity;
 
-import com.newmark.ehts.domain.enums.AppEnums;
-import com.newmark.ehts.domain.enums.AppEnums.IntEnum;
+import com.newmark.ehts.domain.enums.CommentType;
+import com.newmark.ehts.domain.enums.DepartmentCode;
+import com.newmark.ehts.domain.enums.EmailProcessingStatus;
+import com.newmark.ehts.domain.enums.FeedbackCategory;
+import com.newmark.ehts.domain.enums.IncidentSeverity;
+import com.newmark.ehts.domain.enums.IncidentStatus;
+import com.newmark.ehts.domain.enums.IntEnum;
+import com.newmark.ehts.domain.enums.IntEnums;
+import com.newmark.ehts.domain.enums.NotificationChannel;
+import com.newmark.ehts.domain.enums.RequesterRoleTier;
+import com.newmark.ehts.domain.enums.SlaClockStatus;
+import com.newmark.ehts.domain.enums.SlaEventType;
+import com.newmark.ehts.domain.enums.SlaMetricType;
+import com.newmark.ehts.domain.enums.TicketEmailKind;
+import com.newmark.ehts.domain.enums.TicketPriority;
+import com.newmark.ehts.domain.enums.TicketSource;
+import com.newmark.ehts.domain.enums.TicketStatus;
+import com.newmark.ehts.domain.enums.TicketVisibility;
+import com.newmark.ehts.domain.enums.UserRole;
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 
 public final class IntEnumConverter {
 	private IntEnumConverter() {}
 
-	public static abstract class Base<E extends Enum<E> & IntEnum> implements AttributeConverter<E, Integer> {
+	public abstract static class Base<E extends Enum<E> & IntEnum> implements AttributeConverter<E, Integer> {
 		private final Class<E> type;
 
 		protected Base(Class<E> type) {
@@ -22,112 +39,126 @@ public final class IntEnumConverter {
 
 		@Override
 		public E convertToEntityAttribute(Integer dbData) {
-			return AppEnums.fromValue(type, dbData);
+			return IntEnums.fromValue(type, dbData);
 		}
 	}
 
 	@Converter(autoApply = false)
-	public static class UserRoleConv extends Base<AppEnums.UserRole> {
+	public static class UserRoleConv extends Base<UserRole> {
 		public UserRoleConv() {
-			super(AppEnums.UserRole.class);
+			super(UserRole.class);
 		}
 	}
 
 	@Converter(autoApply = false)
-	public static class RequesterRoleTierConv extends Base<AppEnums.RequesterRoleTier> {
+	public static class RequesterRoleTierConv extends Base<RequesterRoleTier> {
 		public RequesterRoleTierConv() {
-			super(AppEnums.RequesterRoleTier.class);
+			super(RequesterRoleTier.class);
 		}
 	}
 
 	@Converter(autoApply = false)
-	public static class DepartmentCodeConv extends Base<AppEnums.DepartmentCode> {
+	public static class DepartmentCodeConv extends Base<DepartmentCode> {
 		public DepartmentCodeConv() {
-			super(AppEnums.DepartmentCode.class);
+			super(DepartmentCode.class);
 		}
 	}
 
 	@Converter(autoApply = false)
-	public static class TicketStatusConv extends Base<AppEnums.TicketStatus> {
+	public static class TicketStatusConv extends Base<TicketStatus> {
 		public TicketStatusConv() {
-			super(AppEnums.TicketStatus.class);
+			super(TicketStatus.class);
 		}
 	}
 
 	@Converter(autoApply = false)
-	public static class TicketPriorityConv extends Base<AppEnums.TicketPriority> {
+	public static class TicketPriorityConv extends Base<TicketPriority> {
 		public TicketPriorityConv() {
-			super(AppEnums.TicketPriority.class);
+			super(TicketPriority.class);
 		}
 	}
 
 	@Converter(autoApply = false)
-	public static class TicketVisibilityConv extends Base<AppEnums.TicketVisibility> {
+	public static class TicketVisibilityConv extends Base<TicketVisibility> {
 		public TicketVisibilityConv() {
-			super(AppEnums.TicketVisibility.class);
+			super(TicketVisibility.class);
 		}
 	}
 
 	@Converter(autoApply = false)
-	public static class TicketSourceConv extends Base<AppEnums.TicketSource> {
+	public static class TicketSourceConv extends Base<TicketSource> {
 		public TicketSourceConv() {
-			super(AppEnums.TicketSource.class);
+			super(TicketSource.class);
 		}
 	}
 
 	@Converter(autoApply = false)
-	public static class CommentTypeConv extends Base<AppEnums.CommentType> {
+	public static class CommentTypeConv extends Base<CommentType> {
 		public CommentTypeConv() {
-			super(AppEnums.CommentType.class);
+			super(CommentType.class);
 		}
 	}
 
 	@Converter(autoApply = false)
-	public static class IncidentStatusConv extends Base<AppEnums.IncidentStatus> {
+	public static class IncidentStatusConv extends Base<IncidentStatus> {
 		public IncidentStatusConv() {
-			super(AppEnums.IncidentStatus.class);
+			super(IncidentStatus.class);
 		}
 	}
 
 	@Converter(autoApply = false)
-	public static class IncidentSeverityConv extends Base<AppEnums.IncidentSeverity> {
+	public static class IncidentSeverityConv extends Base<IncidentSeverity> {
 		public IncidentSeverityConv() {
-			super(AppEnums.IncidentSeverity.class);
+			super(IncidentSeverity.class);
 		}
 	}
 
 	@Converter(autoApply = false)
-	public static class SlaMetricTypeConv extends Base<AppEnums.SlaMetricType> {
+	public static class SlaMetricTypeConv extends Base<SlaMetricType> {
 		public SlaMetricTypeConv() {
-			super(AppEnums.SlaMetricType.class);
+			super(SlaMetricType.class);
 		}
 	}
 
 	@Converter(autoApply = false)
-	public static class SlaClockStatusConv extends Base<AppEnums.SlaClockStatus> {
+	public static class SlaClockStatusConv extends Base<SlaClockStatus> {
 		public SlaClockStatusConv() {
-			super(AppEnums.SlaClockStatus.class);
+			super(SlaClockStatus.class);
 		}
 	}
 
 	@Converter(autoApply = false)
-	public static class SlaEventTypeConv extends Base<AppEnums.SlaEventType> {
+	public static class SlaEventTypeConv extends Base<SlaEventType> {
 		public SlaEventTypeConv() {
-			super(AppEnums.SlaEventType.class);
+			super(SlaEventType.class);
 		}
 	}
 
 	@Converter(autoApply = false)
-	public static class NotificationChannelConv extends Base<AppEnums.NotificationChannel> {
+	public static class NotificationChannelConv extends Base<NotificationChannel> {
 		public NotificationChannelConv() {
-			super(AppEnums.NotificationChannel.class);
+			super(NotificationChannel.class);
 		}
 	}
 
 	@Converter(autoApply = false)
-	public static class FeedbackCategoryConv extends Base<AppEnums.FeedbackCategory> {
+	public static class FeedbackCategoryConv extends Base<FeedbackCategory> {
 		public FeedbackCategoryConv() {
-			super(AppEnums.FeedbackCategory.class);
+			super(FeedbackCategory.class);
+		}
+	}
+
+	@Converter(autoApply = false)
+	public static class TicketEmailKindConv extends Base<TicketEmailKind> {
+		public TicketEmailKindConv() {
+			super(TicketEmailKind.class);
+		}
+	}
+
+	@Converter(autoApply = false)
+	public static class EmailProcessingStatusConv extends Base<EmailProcessingStatus> {
+		public EmailProcessingStatusConv() {
+			super(EmailProcessingStatus.class);
 		}
 	}
 }

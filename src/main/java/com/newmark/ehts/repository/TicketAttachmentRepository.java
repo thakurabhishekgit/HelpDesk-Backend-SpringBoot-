@@ -1,9 +1,11 @@
 package com.newmark.ehts.repository;
 
-import com.newmark.ehts.domain.entity.Entities;
+import com.newmark.ehts.domain.entity.TicketAttachment;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+
+import java.util.List;
 import java.util.UUID;
 
-public interface TicketAttachmentRepository extends JpaRepository<Entities.TicketAttachment, UUID>, JpaSpecificationExecutor<Entities.TicketAttachment> {}
-
+public interface TicketAttachmentRepository extends JpaRepository<TicketAttachment, UUID> {
+	List<TicketAttachment> findByTicketId(UUID ticketId);
+}

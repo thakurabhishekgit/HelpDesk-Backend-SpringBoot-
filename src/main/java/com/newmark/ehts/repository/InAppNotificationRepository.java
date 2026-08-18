@@ -1,9 +1,11 @@
 package com.newmark.ehts.repository;
 
-import com.newmark.ehts.domain.entity.Entities;
+import com.newmark.ehts.domain.entity.InAppNotification;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+
+import java.util.List;
 import java.util.UUID;
 
-public interface InAppNotificationRepository extends JpaRepository<Entities.InAppNotification, UUID>, JpaSpecificationExecutor<Entities.InAppNotification> {}
-
+public interface InAppNotificationRepository extends JpaRepository<InAppNotification, UUID> {
+	List<InAppNotification> findByUserId(UUID userId);
+}
